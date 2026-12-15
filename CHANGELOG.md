@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-15
+
 ### Added
 - An MSIX package for the Microsoft Store, built from the same source, version and locked dependencies as
   `Glowtray.exe` by a separate `MSIX` workflow (`tools/msix.py`, [docs/msix.md](docs/msix.md)). Glowtray is not in
@@ -22,8 +24,9 @@ All notable changes to this project are documented here. The format is based on
   bottle, packaging and winrt.
 
 ### Removed
-- The code signing policy and the release workflow's SignPath signing step, which was never turned on. Releases stay
-  unsigned, as before; the privacy policy stays.
+- The SignPath code signing policy and the release workflow's SignPath signing step, which was never turned on,
+  after the SignPath Foundation declined the application. The exe stays unsigned, as before; CODE_SIGNING.md now
+  describes the current state, and the privacy policy stays.
 
 ## [1.3.1] - 2026-12-15
 
