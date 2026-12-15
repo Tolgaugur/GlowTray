@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-15
+
 ### Fixed
 
 - Bluetooth errors from a non-English Windows are shown in English instead of the PC's display language.

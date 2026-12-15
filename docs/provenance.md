@@ -19,6 +19,8 @@ from *Settings → Licenses*), and the one in the MSIX package. Edit the source 
   to v1.2.0 arrived in one commit (`00874a2`, the initial open-source release).
 - Code that looked like a known algorithm or a published snippet was compared with the source it was suspected to come
   from, fetched from that source (GitHub repositories, the Bluetooth SIG's assigned numbers, the article pages).
+- References the maintainer supplied after the first pass (OpenHue, HueBLE, Microsoft's font FAQ) were fetched and
+  read before being recorded; what each one says is summarized below, not taken on trust.
 - For each source, its license was read where it is published (a LICENSE file, a page footer). Where a source states
   no license for its code, the code was treated as unlicensed and replaced.
 - Images (`docs/`, `app/icon.ico`, the MSIX logos) were checked for where they come from: the icon and the logos are
@@ -36,12 +38,12 @@ from *Settings → Licenses*), and the one in the MSIX package. Edit the source 
 | `hsvToRgb` in `app/ui/index.html` | Wikipedia, *HSL and HSV* ("HSV to RGB alternative"), and a Stack Overflow answer (CC BY-SA 4.0) written in the same form | The `f(n)` / `max(0, min(k, 4 - k, 1))` form and the `f(5), f(3), f(1)` order match both; which one it came from could not be established. | **Replaced** by the sector form of A. R. Smith's hexcone model (SIGGRAPH 1978). `rgbToHsv` writes out the standard definition and was kept. |
 | `app/sun.py` | "Almanac for Computers, 1990", Nautical Almanac Office, U.S. Naval Observatory, as transcribed at [edwilliams.org](https://edwilliams.org/sunrise_sunset_algorithm.htm) | Every constant and step matches. The module said the method was NOAA's, which was wrong. | Attribution corrected. The code implements the published algorithm; no particular implementation was found that it copies. |
 | GATT service and characteristic UUIDs (`932c32bd-…`) and the 153-454 mired clamp in `app/light.py` | Bleak's `examples/philips_hue.py` (MIT) and [hue-ble-ctl](https://github.com/Mic92/hue-ble-ctl) by Jörg Thalheim (MIT) | Glowtray uses the same UUIDs and, like hue-ble-ctl, the same mired clamp. The code around them is different (async Bleak client, notifications, write coalescing). | Documented as protocol references. hue-ble-ctl's MIT notice is reproduced as a precaution; Bleak's license is already reproduced because Bleak is bundled. |
-| Color characteristic format: CIE x and y as two little-endian uint16 scaled to 0xFFFF | Bleak's example (writes a different, RGB-based format), hue-ble-ctl (no color support), the GATT dump at gist `shinyquagsire23/f7907fdf6b470200702e75a30135caf3` (names the characteristic only), npaun/philble | Not found in any of them. | **Open:** the source of this wire format was not established. It is a fact about the bulb's interface rather than code. |
+| Color characteristic format: CIE x and y as two little-endian uint16 scaled to 0xFFFF | Bleak's example (writes a different, RGB-based format), hue-ble-ctl (no color support), the GATT dump at gist `shinyquagsire23/f7907fdf6b470200702e75a30135caf3` (names the characteristic only), npaun/philble; later [OpenHue's protocol notes](https://github.com/dw2lam/OpenHue#protocol-notes) and the [HueBLE backend documentation](https://hueble.readthedocs.io/en/latest/api/backend.html) | Not found in the first four. OpenHue's notes describe characteristic `0005` exactly as Glowtray uses it (two little-endian uint16, x and y times 65535, rounded). HueBLE 2.2.3 documents the same UUID as "two 16-bit ints" without giving byte order or scale. | Documented as **independent corroboration** of the format. Neither reference shows where Glowtray's code came from; the origin of that code is still not established. It is a fact about the bulb's interface rather than code. |
 | `PHILIPS_UUID` (0xFE0F) | Bluetooth SIG, `assigned_numbers/uuids/member_uuids.yaml` | Listed as assigned to "Signify Netherlands B.V. (formerly Philips Lighting B.V.)". | Documented. |
 | `NAME_CHAR` (`97fe6561-0003-…`) in `app/light.py` | The GATT dump gist above (no license stated) | It names this characteristic "userDefinedDeviceName". Glowtray never used the constant. | **Removed.** |
 | Win32 declarations (`ctypes` structures, constants, message numbers) in `app/winutil.py`, `app/sysevents.py`, `app/screen.py` | Microsoft's Win32 API documentation | Declarations of the documented API; no distinctive third-party code found. | None. |
 | `ScreenSync.analyze` (`app/screen.py`) | — | Rec. 709 luma weights (0.2126, 0.7152, 0.0722) are from the standard; the hue-histogram approach did not match any source searched for. | None. |
-| `tools/store_listing.py` and `store-listing/*.png` (added on main during the audit) | — | Drawn with Pillow from the panel, rendered by Edge, and the bulb from `app/trayicon.py`; the documentation MAC address comes from RFC 7042's reserved range. No third-party code or images found. Text is set in Segoe UI, read from the Windows fonts folder; the fonts are not distributed, only rendered into the images. | None; see residual uncertainty. |
+| `tools/store_listing.py` and `store-listing/*.png` (added on main during the audit) | Microsoft's [Font redistribution FAQ for Windows](https://learn.microsoft.com/typography/fonts/font-faq) | Drawn with Pillow from the panel, rendered by Edge, and the bulb from `app/trayicon.py`; the documentation MAC address comes from RFC 7042's reserved range. No third-party code or images found. Text is set in Segoe UI, read from the Windows fonts folder; the fonts are not distributed, only rendered into the images. The FAQ treats graphic files made with the Windows fonts like print output, and allows images of words or phrases in apps, unless the application used is licensed only for home, student or non-commercial use. It does not allow redistributing the font files or converting them to bitmap fonts. Glowtray ships no font file; the images contain words and phrases, rendered with Pillow. The images were checked by eye and by searching their bytes: none shows or mentions the removed f.lux sync. | None; see residual uncertainty. |
 | Build, packaging and test tools | — | No third-party code found; the MSIX tools use Microsoft's documented manifest schema and SDK tools. | None. |
 
 ### Residual uncertainty
@@ -49,8 +51,12 @@ from *Settings → Licenses*), and the one in the MSIX package. Edit the source 
 - Philips' color conversion guidance, which rgbxy follows, is published on the Hue developer portal behind a login.
   Its terms were not reviewed. Glowtray does not reproduce that document; it uses the conversion steps and numbers that
   rgbxy, an MIT-licensed project, also uses.
-- The Store listing images contain text rendered in Microsoft's Segoe UI fonts. Microsoft's font redistribution
-  terms were not reviewed; no font file is shipped with Glowtray.
+- The Store listing images contain text rendered in Microsoft's Segoe UI fonts. Microsoft's font FAQ (above) was read
+  and the images follow its guidance as described, but the FAQ is guidance: the binding terms are those of the Windows
+  license, which were not reviewed.
+- The protocol references (Bleak's example, hue-ble-ctl, OpenHue, HueBLE) corroborate facts about the bulb's interface
+  that Glowtray uses. They are not evidence of where Glowtray's own code came from. OpenHue's repository has no license
+  file; Glowtray uses no code from it.
 - The comparison was done by reading code and searching for distinctive constants and structure. It cannot rule out
   that some short or generic piece of code was taken from a source that was not found.
 - Code written by contributors after this audit is covered by CONTRIBUTING.md, which asks for the source and license
