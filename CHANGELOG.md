@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-15
+
 ### Added
 - `Glowtray.exe` now carries Windows version information (product name, file and product version) taken from the
   app's version number, and the release build stops if the tag, the app version or the exe metadata disagree.
@@ -21,6 +23,8 @@ All notable changes to this project are documented here. The format is based on
 - Release tags must point at a commit on `main`; the release build also runs the tests.
 - The release workflow is ready for SignPath signing (skipped until it is configured) and computes the published
   SHA-256 after signing.
+- Stable releases are submitted to WinGet with Microsoft's `wingetcreate`, pinned to a version and checked against
+  its hash, instead of the `winget-releaser` action.
 
 ### Security
 - Update Pillow to 13.0.0, which fixes the 43 Pillow advisories GitHub reports for 12.3.0. Glowtray only draws its
