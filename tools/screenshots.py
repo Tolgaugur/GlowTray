@@ -46,7 +46,6 @@ def sample_data():
                   "rgb": "#ff7a2f", "mode": "xy", "has_color": True, "has_ct": True, "effect": None, "fading": False},
         "timer": None, "sun": {"sunrise": "08:02", "sunset": "18:51"}, "version": "1.2.0", "autostart": False,
         "frozen": True, "systemDark": True, "hotkeyErrors": [], "pinned": False,
-        "flux": {"running": True, "kelvin": 3400},
         "activity": [{"time": "18:36", "source": "Turn on at sunset", "text": "Scene: Relax"},
                      {"time": "13:12", "source": "Turn off when PC locks", "text": "Turn light off"},
                      {"time": "07:30", "source": "Wake-up light", "text": "Fade to 100% over 15 min"}],
