@@ -6,6 +6,11 @@
 No Hue Bridge needed (or supported). Not affiliated with Signify or Philips.</p>
 
 <p align="center">
+  <a href="https://github.com/microsoft/winget-pkgs/tree/master/manifests/t/Tolgaugur/Glowtray"><img src="https://img.shields.io/badge/WinGet-Available-0078D4?labelColor=0078D4&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIj48cmVjdCB4PSIzIiB5PSI0IiB3aWR0aD0iMTgiIGhlaWdodD0iMTYiIHJ4PSIyIi8%2BPHBhdGggZD0iTTMgOWgxOCIvPjwvc3ZnPg%3D%3D" alt="Available on winget"></a>
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/Tolgaugur/GlowTray?label=release" alt="Latest release"></a>
+</p>
+
+<p align="center">
   <a href="#installation">Get started</a> ·
   <a href="#requirements">Requirements</a> ·
   <a href="#supported-lights">Supported lights</a> ·
@@ -94,6 +99,33 @@ Glowtray has not been tested on every model or firmware version. If you try it o
 issues yet, a report (working or not) helps a lot.
 
 ## Installation
+
+### With winget
+
+```powershell
+winget install Tolgaugur.Glowtray
+```
+
+winget downloads `Glowtray.exe` from the GitHub release and checks it against the SHA-256 hash in its manifest.
+Glowtray is a portable app, so there is no setup wizard and no Start menu shortcut: winget adds a `glowtray` command
+instead. Run it from a new terminal or the *Run* dialog (<kbd>Win</kbd>+<kbd>R</kbd>), and a bulb icon appears in the
+system tray. To have it start when you sign in, turn on **Settings → Start with Windows**.
+
+To update or remove it later:
+
+```powershell
+winget upgrade Tolgaugur.Glowtray
+```
+
+```powershell
+winget uninstall Tolgaugur.Glowtray
+```
+
+Uninstalling leaves your settings and stats in `%APPDATA%\Glowtray\` (see [Where data is stored](#where-data-is-stored)).
+A new version reaches winget only after it passes review in the winget repository, so it can show up there a few days
+after the GitHub release.
+
+### Manual download
 
 1. Download `Glowtray.exe` from the [latest release](../../releases/latest) and put it anywhere, for example
    `%LOCALAPPDATA%\Programs\Glowtray\`.
