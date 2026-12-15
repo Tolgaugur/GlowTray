@@ -45,10 +45,29 @@ jobs:
             exit 1
           }
 
-      - uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
-        with:
-          identifier: Tolgaugur.Glowtray
-          release-tag: ${{ inputs.tag }}
-          installers-regex: '^Glowtray\.exe$'
-          release-notes-url: https://github.com/Tolgaugur/GlowTray/releases/tag/${{ inputs.tag }}
-          token: ${{ secrets.WINGET_TOKEN }}
+      # wingetcreate is Microsoft's own tool, pinned to a version and checked against its published hash
+      - name: Download wingetcreate
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/microsoft/winget-create/releases/download/v1.28.1.0/wingetcreate.exe'
+          Invoke-WebRequest $url -OutFile wingetcreate.exe
+          $hash = (Get-FileHash wingetcreate.exe -Algorithm SHA256).Hash
+          if ($hash -ne '63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413') {
+            Write-Error "Unexpected wingetcreate.exe hash: $hash"
+            exit 1
+          }
+
+      - name: Submit to winget
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag }}
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          $base = "https://github.com/Tolgaugur/GlowTray/releases"
+          ./wingetcreate.exe update Tolgaugur.Glowtray `
+            --version $version `
+            --urls "$base/download/$env:TAG/Glowtray.exe" `
+            --release-notes-url "$base/tag/$env:TAG" `
+            --submit --token $env:WINGET_TOKEN
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
