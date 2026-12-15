@@ -15,11 +15,16 @@ NAME = re.compile(r"(?i)f\.lux|fluxsync|gamma ramp")
 class RemovedFeatureTests(unittest.TestCase):
     def test_no_trace_in_app_or_docs(self):
         self.assertFalse((ROOT / "app" / "fluxsync.py").exists())
-        files = list((ROOT / "app").glob("*.py")) + [ROOT / "app" / "ui" / "index.html", ROOT / "tools" / "screenshots.py"]
+        files = list((ROOT / "app").glob("*.py")) + [ROOT / "app" / "ui" / "index.html", ROOT / "tools" / "screenshots.py",
+                                                    ROOT / "tools" / "store_listing.py"]
         files += [ROOT / n for n in ("README.md", "PRIVACY.md", "STORE_SUBMISSION.md", "docs/msix.md")]
         for path in files:
             self.assertIsNone(NAME.search(path.read_text(encoding="utf-8")), path.name)
         self.assertNotIn("flux", config.DEFAULTS)
+
+    def test_no_trace_in_store_or_readme_images(self):
+        for path in list((ROOT / "store-listing").glob("*.png")) + list((ROOT / "docs").glob("*.png")):
+            self.assertNotIn(b"flux", path.read_bytes().lower(), path.name)
 
     def test_old_settings_and_rules_are_dropped(self):
         old = {"flux": {"enabled": True, "dim": True},
