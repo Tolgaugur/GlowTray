@@ -54,7 +54,6 @@ def sample_data():
                   "rgb": "#ff7a2f", "mode": "xy", "has_color": True, "has_ct": True, "effect": None, "fading": False},
         "timer": None, "sun": {"sunrise": "08:02", "sunset": "18:51"}, "version": app_version(), "autostart": False,
         "frozen": True, "systemDark": True, "hotkeyErrors": [], "pinned": False,
-        "flux": {"running": True, "kelvin": 3400},
         # The same wording as main.describe_action, which writes these lines in the app
         "activity": [{"time": "18:36", "source": "Turn on at sunset", "text": "Scene: Relax"},
                      {"time": "13:12", "source": "Turn off when PC locks", "text": "Turn light off"},

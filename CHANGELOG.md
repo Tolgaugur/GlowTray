@@ -14,6 +14,11 @@ All notable changes to this project are documented here. The format is based on
 
 - Microsoft Store listing images in `store-listing/`, rendered from the real panel by `tools/store_listing.py`.
 
+### Removed
+
+- The screen color temperature sync and its automation action. Its settings, and automation rules that only
+  switched it, are removed from the settings file on the next start.
+
 ## [1.4.0] - 2026-12-15
 
 ### Added

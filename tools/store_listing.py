@@ -77,7 +77,6 @@ def shot_data(name):
         st.update(mode="xy", rgb="#ff8a3d", bri=82)
     elif name == "screen":
         st.update(mode="xy", rgb=SCREEN_COLOR, bri=64, effect="screen")
-        d["config"]["flux"]["enabled"] = False
     return d
 
 
