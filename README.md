@@ -123,6 +123,7 @@ winget upgrade Tolgaugur.Glowtray
 winget uninstall Tolgaugur.Glowtray
 ```
 
+If you turned on *Start with Windows*, turn it off before uninstalling, so no autostart entry is left behind.
 Uninstalling leaves your settings and stats in `%APPDATA%\Glowtray\` (see [Where data is stored](#where-data-is-stored)).
 A new version reaches winget only after it passes review in the winget repository, so it can show up there a few days
 after the GitHub release.
@@ -172,11 +173,12 @@ Python 3.11 or newer is recommended.
 ## Building the exe
 
 ```powershell
-pip install -r requirements-dev.txt
+pip install --require-hashes --no-deps -r requirements-lock.txt
 pyinstaller glowtray.spec
 ```
 
-The single-file executable is written to `dist\Glowtray.exe`.
+The single-file executable is written to `dist\Glowtray.exe`. `requirements-lock.txt` pins every package the build
+uses, with its hash, so you get the same versions as the release build (64-bit Windows, Python 3.11).
 
 ## Where data is stored
 

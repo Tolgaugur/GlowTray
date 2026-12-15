@@ -52,12 +52,14 @@ New members are added to this table before they get any of these permissions.
 1. **Built in CI only.** A release is built by the [release workflow](.github/workflows/release.yml) on a
    GitHub-hosted runner, from a `v<VERSION>` tag pushed to this public repository. Executables built on a personal
    computer are never signed, uploaded to a release, or submitted to WinGet.
-2. **From `main` only.** The tagged commit must be on `main`. The tag must match `VERSION` in `app/main.py`; the
-   workflow stops if it doesn't, and also checks the version stored in the exe.
-3. **Pinned dependencies.** Runtime and build dependencies are pinned to exact versions in `requirements.txt` and
-   `requirements-dev.txt`. Dependency updates go through a pull request.
+2. **From `main` only.** The tagged commit must be on `main`, and the tag must match `VERSION` in `app/main.py`. The
+   workflow stops if either check fails, runs the tests, and checks the version stored in the exe.
+3. **Pinned dependencies.** Every package the build installs, including indirect dependencies and the build tools,
+   is pinned to an exact version and SHA-256 hash in `requirements-lock.txt`, and the workflows' actions are pinned
+   to commit SHAs. Changes to them go through a pull request that the `CI` workflow checks.
 4. **Published checksums.** Every release lists the SHA-256 hash of `Glowtray.exe` and attaches
-   `Glowtray.exe.sha256`. WinGet checks the same hash.
+   `Glowtray.exe.sha256`. The hash is computed after signing, from the file that is published. WinGet checks the
+   same hash.
 5. **Stable releases only.** Pre-releases (tags with a hyphen, such as `v1.3.0-rc1`) are not submitted for signing
    or to WinGet.
 6. **No silent changes.** A release must not add network communication, data collection or changes to Windows
@@ -74,7 +76,8 @@ automatically. Before approving, the Approver checks that:
 - the workflow run succeeded, including the version and metadata checks;
 - the `CHANGELOG.md` entry and [PRIVACY.md](PRIVACY.md) describe the release accurately.
 
-If any of these fail, the request is rejected and the release is not published.
+If any of these fail, the request is rejected and the release is not published. The setup steps for SignPath and
+GitHub are in [docs/release-setup.md](docs/release-setup.md).
 
 ## Privacy
 

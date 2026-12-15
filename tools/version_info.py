@@ -71,5 +71,41 @@ def build(version=None):
     )
 
 
+def check_exe(path, version=None):
+    """Problems with the version resource of a built exe, compared with build(version); empty if it matches."""
+    import pefile  # installed with PyInstaller
+
+    version = version or read_version()
+    pe = pefile.PE(path, fast_load=True)
+    pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_RESOURCE"]])
+    if not getattr(pe, "VS_FIXEDFILEINFO", None):
+        return [f"{path} has no version resource"]
+    found = {}
+    for info in (pe.FileInfo or [[]])[0]:
+        if info.Key == b"StringFileInfo":
+            for table in info.StringTable:
+                found.update({k.decode(): v.decode() for k, v in table.entries.items()})
+    problems = [f"{key} is {found.get(key)!r}, expected {want!r}"
+                for key, want in strings(version).items() if found.get(key) != want]
+    ffi = pe.VS_FIXEDFILEINFO[0]
+    nums = numeric(version)
+    want_ms, want_ls = (nums[0] << 16) | nums[1], (nums[2] << 16) | nums[3]
+    if (ffi.FileVersionMS, ffi.FileVersionLS) != (want_ms, want_ls):
+        problems.append("the numeric FileVersion does not match " + ".".join(map(str, nums)))
+    if (ffi.ProductVersionMS, ffi.ProductVersionLS) != (want_ms, want_ls):
+        problems.append("the numeric ProductVersion does not match " + ".".join(map(str, nums)))
+    return problems
+
+
 if __name__ == "__main__":
+    import sys
+
+    # No argument: print the version. --check <exe>: compare the exe's metadata with it (exit code 1 on mismatch).
+    if len(sys.argv) == 3 and sys.argv[1] == "--check":
+        problems = check_exe(sys.argv[2])
+        for p in problems:
+            print(f"::error::{sys.argv[2]}: {p}")
+        if not problems:
+            print(f"{sys.argv[2]}: {PRODUCT_NAME} {read_version()} metadata OK")
+        sys.exit(1 if problems else 0)
     print(read_version())

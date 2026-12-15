@@ -1,2 +1,4 @@
 -r requirements.txt
 pyinstaller==6.22.3
+# PyInstaller bundles parts of setuptools into the exe; pin it instead of using the outdated copy that ships with Python
+setuptools==84.2.1
