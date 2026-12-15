@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Code signing | **Not signed.** Glowtray 1.2.1 and all earlier releases are unsigned executables, so Windows SmartScreen may warn when you run them. |
+| Code signing | **Not signed.** No Glowtray release is code-signed yet, so Windows SmartScreen may warn when you run it. |
 | SignPath Foundation | **Application in preparation, not approved.** Glowtray intends to apply to the [SignPath Foundation](https://signpath.org/) open-source code signing program. Until SignPath Foundation accepts the project, no Glowtray release is signed by or on behalf of SignPath Foundation. |
 | Last updated | 2026-12-15 |
 

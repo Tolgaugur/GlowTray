@@ -75,12 +75,12 @@ Known limits:
 
 **Actions** (*Settings → Actions → General*)
 
-- [ ] *Workflow permissions*: **Read repository contents and packages permissions**. The workflows ask for write
+- [x] *Workflow permissions*: **Read repository contents and packages permissions**. The workflows ask for write
       access only where they need it (the release job).
-- [ ] Turn off *Allow GitHub Actions to create and approve pull requests*.
+- [x] Turn off *Allow GitHub Actions to create and approve pull requests*.
 - [ ] *Actions permissions*: allow only the actions the workflows use (`actions/*`, `softprops/action-gh-release`,
-      `signpath/github-action-submit-signing-request`, `vedantmgoyal9/winget-releaser`) and, if offered, require
-      actions to be pinned to a full-length commit SHA.
+      `signpath/github-action-submit-signing-request`) and turn on *Require actions to be pinned to a full-length
+      commit SHA*.
 - [ ] *Fork pull request workflows*: require approval for first-time contributors.
 
 **Billing**
@@ -94,7 +94,7 @@ Known limits:
 
 | Name | Kind | Value |
 |---|---|---|
-| `WINGET_TOKEN` | secret | A **classic** token with the `public_repo` and `workflow` scopes (see below) |
+| `WINGET_TOKEN` | secret | A **classic** token with the `public_repo` scope (see below) |
 | `SIGNPATH_API_TOKEN` | secret | API token of the SignPath CI user (after approval) |
 | `SIGNPATH_ORGANIZATION_ID` | variable | SignPath organization ID. Setting it turns the sign job on. |
 | `SIGNPATH_PROJECT_SLUG` | variable | e.g. `Glowtray` |
@@ -137,27 +137,27 @@ Known limits:
 
 ## WinGet
 
-**Why the v1.2.1 submission failed.** The `Publish to winget` run on 2026-12-15 (run 49512948795) synced the
-`Tolgaugur/winget-pkgs` fork, generated the 1.2.1 manifests, and then failed when komac tried to create the branch for
-the pull request: `Ref cannot be created` / `failed to create branch Tolgaugur.Glowtray-1.2.1-...`. Glowtray's
-workflow and the manifests were fine. The cause is on the token or GitHub side:
+[`winget.yml`](../.github/workflows/winget.yml) submits each stable release with Microsoft's `wingetcreate`, pinned
+to v1.28.1.0 and checked against its SHA-256 before it runs. `wingetcreate update` takes the latest
+`Tolgaugur.Glowtray` manifest from winget-pkgs, changes the version, installer URL, hash and release notes URL, and
+opens the pull request from the `Tolgaugur/winget-pkgs` fork. `WINGET_TOKEN` must be a **classic** token with the
+`public_repo` scope.
 
-- winget-releaser requires a **classic** PAT with the `public_repo` **and** `workflow` scopes. Without `workflow`, a
-  fork sync that brings in changes to winget-pkgs' own workflow files can fail. komac's maintainer reproduces
-  `Ref cannot be created` with **fine-grained** tokens, which komac does not support. `WINGET_TOKEN` was replaced six
-  minutes before that run, so check which kind of token it is.
-- The same error has also been reported as a temporary GitHub problem that went away without changes.
-
-**Current state.** A 1.2.1 pull request was opened from the fork afterwards, outside the workflow:
-[microsoft/winget-pkgs#507023](https://github.com/microsoft/winget-pkgs/pull/507023). On 2026-12-15 it was open, with
-validation steps 01–07 passed and installation validation still running. WinGet users get 1.2.0 until it is merged.
+**What happened with v1.2.1.** The workflow first used the `winget-releaser` action (komac), which failed twice on
+2026-12-15: once with `Ref cannot be created` while creating the pull request branch (run 49512948795), and once with
+a 502 from GitHub while committing the manifests (run 49522685373). Neither was a problem with the release or the
+manifests. After the switch to `wingetcreate` (commit `eec7869`), run 49523394744 opened
+[microsoft/winget-pkgs#507023](https://github.com/microsoft/winget-pkgs/pull/507023). WinGet users get 1.2.0 until it
+is merged.
 
 **To do**
 
-- [ ] Recreate `WINGET_TOKEN` as a classic token with `public_repo` and `workflow`, with an expiry date you will notice.
-- [ ] The manifests' `PrivacyUrl` still points at the README. komac copies it from the previous version, so change it
-      to `https://github.com/Tolgaugur/GlowTray/blob/main/PRIVACY.md` in #507023 (or the next submission) once
-      `PRIVACY.md` is on `main`.
+- [ ] The manifests' `PrivacyUrl` still points at the README's *Where data is stored* section. `wingetcreate update`
+      keeps it from the previous manifest, so change it once to
+      `https://github.com/Tolgaugur/GlowTray/blob/main/PRIVACY.md` in #507023, or in the next submission's pull
+      request; later versions inherit it.
+- [ ] Give `WINGET_TOKEN` an expiry date you will notice; an expired token makes the `winget` job fail after the
+      GitHub release is already published (rerun `winget.yml` by hand with the tag).
 - [ ] After a signed release, WinGet's hash comes from the signed file, which the release job publishes; nothing to
       change.
 
