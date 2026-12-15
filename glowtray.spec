@@ -2,6 +2,7 @@
 # Build with:  pyinstaller glowtray.spec
 # Paths are relative to this file, so the build works from any checkout location.
 import os
+import re
 import sys
 
 ROOT = os.path.abspath(SPECPATH)
@@ -24,6 +25,16 @@ a = Analysis(
     noarchive=False,
     optimize=0,
 )
+
+# Windows 10 and 11 include the Universal C Runtime, so Glowtray never needs its own copy. PyInstaller still bundles
+# one when it finds the DLLs in a folder on PATH; on GitHub's runners that is a JDK's bin folder. Leaving them out keeps
+# someone else's binaries out of Glowtray.exe and makes the build independent of what else is installed.
+UCRT = re.compile(r"^(api-ms-win-.+|ucrtbase)\.dll$", re.I)
+dropped = sorted(name for name, *_ in a.binaries if UCRT.match(os.path.basename(name)))
+if dropped:
+    print(f"Leaving out {len(dropped)} Universal C Runtime DLLs found on PATH: {', '.join(dropped)}")
+a.binaries = [entry for entry in a.binaries if not UCRT.match(os.path.basename(entry[0]))]
+
 pyz = PYZ(a.pure)
 
 exe = EXE(

@@ -5,7 +5,19 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-## [1.3.0] - 2026-12-15
+## [1.3.1] - 2026-12-15
+
+1.3.0 was tagged but never released: its release build stopped because the exe would have contained files of unknown
+origin. 1.3.1 contains everything listed under 1.3.0, plus:
+
+### Fixed
+- `Glowtray.exe` no longer bundles copies of the Windows Universal C Runtime (`ucrtbase.dll` and the
+  `api-ms-win-*.dll` files) that PyInstaller picked up from other software on the build machine. Windows 10 and 11
+  include this runtime, so nothing changes for users.
+- The `CI` workflow also checks the licenses of everything bundled into the exe, so a problem like this shows up in
+  the pull request instead of the release build.
+
+## [1.3.0] - 2026-12-15 [not released]
 
 ### Added
 - `Glowtray.exe` now carries Windows version information (product name, file and product version) taken from the

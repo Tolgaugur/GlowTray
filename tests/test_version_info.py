@@ -47,6 +47,17 @@ class VersionInfoTests(unittest.TestCase):
         spec = (ROOT / "glowtray.spec").read_text(encoding="utf-8")
         self.assertIn("version=version_info.build()", spec)
 
+    def test_spec_leaves_out_the_universal_c_runtime(self):
+        # PyInstaller bundles ucrtbase.dll and api-ms-win-*.dll when it finds them outside System32 (on GitHub's
+        # runners, in a JDK folder on PATH); Windows 10 and 11 have them, and they belong to no bundled package
+        spec = (ROOT / "glowtray.spec").read_text(encoding="utf-8")
+        pattern = re.compile(re.search(r'UCRT = re\.compile\(r"(.+?)", re\.I\)', spec).group(1), re.I)
+        for name in ("ucrtbase.dll", "api-ms-win-crt-runtime-l1-1-0.dll", "API-MS-WIN-CORE-FILE-L1-1-0.DLL"):
+            self.assertTrue(pattern.match(name), name)
+        for name in ("python311.dll", "vcruntime140.dll", "libffi-8.dll", "Python.Runtime.dll"):
+            self.assertFalse(pattern.match(name), name)
+        self.assertIn("a.binaries = [entry for entry in a.binaries if not UCRT.match(", spec)
+
 
 if __name__ == "__main__":
     unittest.main()

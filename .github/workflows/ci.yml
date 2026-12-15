@@ -1,7 +1,8 @@
 name: CI
 
 # Checks every pull request and every push to main the way the release build does, without publishing anything:
-# locked dependencies, tests, the exe build and its version metadata. Nothing is uploaded or released.
+# locked dependencies, tests, the exe build, its version metadata and the licenses of everything bundled into it.
+# Nothing is uploaded or released.
 on:
   pull_request:
   push:
@@ -40,3 +41,7 @@ jobs:
 
       - name: Check the exe metadata
         run: python tools/version_info.py --check dist/Glowtray.exe
+
+      # Fails if the exe contains a file that no installed package accounts for, as the release build would
+      - name: Check third-party licenses
+        run: python tools/third_party_licenses.py
