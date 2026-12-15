@@ -14,3 +14,9 @@ dist/
 .idea/
 Thumbs.db
 desktop.ini
+
+# Signing material must never be committed (the MSIX test certificate lives outside the repository)
+*.pfx
+*.p12
+*.pvk
+*.cer

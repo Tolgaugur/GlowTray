@@ -8,7 +8,13 @@ Run it after building the exe, in the same environment:
 It reads PyInstaller's build output to see which files went into the exe and lists the installed packages they came
 from. That includes packages nobody asked for directly, such as the parts of setuptools and PyInstaller itself that
 end up inside the exe.
+
+The MSIX build (tools/msix.py) runs the same spec with --onedir in its own work folder and writes the file for the
+package from that folder:
+
+    python tools/third_party_licenses.py --build build/msix/pyinstaller/work/glowtray --out build/msix/layout/...
 """
+import argparse
 import ast
 import importlib.metadata as md
 import os
@@ -50,11 +56,15 @@ def norm(name):
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
-def bundled_files():
-    """Source paths of the modules, binaries and data files PyInstaller put into the exe."""
+def bundled_files(build=BUILD):
+    """Source paths of the modules, binaries and data files PyInstaller put into the exe (one-file build) or next
+    to it (--onedir build, whose binaries and data files are listed in COLLECT-00.toc)."""
     paths = []
-    for name, index in (("PYZ-00.toc", 1), ("PKG-00.toc", 2)):
-        toc_path = os.path.join(BUILD, name)
+    tocs = [("PYZ-00.toc", 1), ("PKG-00.toc", 2)]
+    if os.path.isfile(os.path.join(build, "COLLECT-00.toc")):
+        tocs.append(("COLLECT-00.toc", 0))
+    for name, index in tocs:
+        toc_path = os.path.join(build, name)
         if not os.path.isfile(toc_path):
             sys.exit(f"{toc_path} not found. Build the exe first (pyinstaller glowtray.spec) in this environment.")
         with open(toc_path, encoding="utf-8") as f:
@@ -63,7 +73,7 @@ def bundled_files():
     return [p for p in paths if os.path.isabs(p)]
 
 
-def collect():
+def collect(build=BUILD):
     """Installed distributions that own a file in the exe, keyed by normalized name."""
     owner = {}
     for dist in md.distributions():
@@ -72,7 +82,7 @@ def collect():
     python_dir = os.path.normcase(os.path.abspath(sys.base_prefix)) + os.sep  # covered by the Python license
     own_dir = os.path.normcase(ROOT) + os.sep  # Glowtray's code, and PyInstaller's loader compiled into build/
     found, unknown = {}, set()
-    for path in bundled_files():
+    for path in bundled_files(build):
         path = os.path.normcase(os.path.abspath(path))
         dist = owner.get(path)
         if dist is not None:
@@ -127,7 +137,11 @@ def homepage(dist):
 
 
 def main():
-    dists = collect()
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--build", default=BUILD, help="PyInstaller work folder (default: %(default)s)")
+    parser.add_argument("--out", default=OUT, help="file to write (default: %(default)s)")
+    args = parser.parse_args()
+    dists = collect(args.build)
     # All winrt-* packages come from one project with one license, so list them together
     winrt = sorted(k for k in dists if k.startswith("winrt-"))
     rows, sections = [], []
@@ -148,9 +162,9 @@ def main():
             sections.insert(0, f"## Python {py}\n\n```text\n{f.read().strip()}\n```\n")
 
     table = "| Component | Version | License | Project |\n|---|---|---|---|\n" + "\n".join(rows)
-    with open(OUT, "w", encoding="utf-8", newline="\n") as f:
+    with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         f.write(HEADER + "\n" + table + "\n\n" + "\n".join(sections))
-    print(f"Wrote {OUT} ({len(rows)} components)")
+    print(f"Wrote {args.out} ({len(rows)} components)")
 
 
 if __name__ == "__main__":

@@ -17,10 +17,10 @@ including packages that setuptools vendors; their licenses are included in the s
 |---|---|---|---|
 | Python | 3.11.9 | PSF-2.0 | https://www.python.org/ |
 | bleak | 3.0.2 | MIT | https://github.com/hbldh/bleak |
-| bottle | 0.13.4 | MIT | https://github.com/bottlepy/bottle |
+| bottle | 0.13.5 | MIT | https://github.com/bottlepy/bottle |
 | cffi | 2.1.1 | MIT-0 | https://github.com/python-cffi/cffi |
 | clr_loader | 0.3.1 | MIT | https://github.com/pythonnet/clr-loader |
-| packaging | 26.3 | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging |
+| packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging |
 | pillow | 13.0.0 | MIT-CMU | https://python-pillow.org |
 | proxy_tools | 0.1.0 | BSD | http://github.com/jtushman/proxy_tools |
 | psutil | 7.2.2 | BSD-3-Clause | https://github.com/giampaolo/psutil |
@@ -32,7 +32,7 @@ including packages that setuptools vendors; their licenses are included in the s
 | setuptools | 84.2.1 | MIT | https://github.com/pypa/setuptools |
 | six | 1.17.0 | MIT | https://github.com/benjaminp/six |
 | typing_extensions | 4.16.0 | PSF-2.0 | https://github.com/python/typing_extensions |
-| winrt-* (winrt-runtime, winrt-Windows.Devices.Bluetooth, winrt-Windows.Devices.Bluetooth.Advertisement, winrt-Windows.Devices.Bluetooth.GenericAttributeProfile, winrt-Windows.Devices.Enumeration, winrt-Windows.Devices.Radios, winrt-Windows.Foundation, winrt-Windows.Foundation.Collections, winrt-Windows.Storage.Streams) | 4.1.0 | MIT | https://github.com/pywinrt/pywinrt |
+| winrt-* (winrt-runtime, winrt-Windows.ApplicationModel, winrt-Windows.ApplicationModel.Activation, winrt-Windows.Devices.Bluetooth, winrt-Windows.Devices.Bluetooth.Advertisement, winrt-Windows.Devices.Bluetooth.GenericAttributeProfile, winrt-Windows.Devices.Enumeration, winrt-Windows.Devices.Radios, winrt-Windows.Foundation, winrt-Windows.Foundation.Collections, winrt-Windows.Storage.Streams) | 4.2.1 | MIT | https://github.com/pywinrt/pywinrt |
 
 ## Python 3.11.9
 
@@ -754,7 +754,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## bottle 0.13.4
+## bottle 0.13.5
 
 ```text
 Copyright (c) 2009-2024, Marcel Hellkamp.
@@ -830,16 +830,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## packaging 26.3
+## packaging 26.4
 
 ```text
-==> packaging-26.3.dist-info/licenses/LICENSE <==
+==> packaging-26.4.dist-info/licenses/LICENSE <==
 
 This software is made available under the terms of *either* of the licenses
 found in LICENSE.APACHE or LICENSE.BSD. Contributions to this software is made
 under the terms of *both* these licenses.
 
-==> packaging-26.3.dist-info/licenses/LICENSE.APACHE <==
+==> packaging-26.4.dist-info/licenses/LICENSE.APACHE <==
 
 Apache License
                            Version 2.0, January 2004
@@ -1018,7 +1018,7 @@ Apache License
 
    END OF TERMS AND CONDITIONS
 
-==> packaging-26.3.dist-info/licenses/LICENSE.BSD <==
+==> packaging-26.4.dist-info/licenses/LICENSE.BSD <==
 
 Copyright (c) Donald Stufft and individual contributors.
 All rights reserved.
@@ -5319,7 +5319,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## winrt-* (winrt-runtime, winrt-Windows.Devices.Bluetooth, winrt-Windows.Devices.Bluetooth.Advertisement, winrt-Windows.Devices.Bluetooth.GenericAttributeProfile, winrt-Windows.Devices.Enumeration, winrt-Windows.Devices.Radios, winrt-Windows.Foundation, winrt-Windows.Foundation.Collections, winrt-Windows.Storage.Streams) 4.1.0
+## winrt-* (winrt-runtime, winrt-Windows.ApplicationModel, winrt-Windows.ApplicationModel.Activation, winrt-Windows.Devices.Bluetooth, winrt-Windows.Devices.Bluetooth.Advertisement, winrt-Windows.Devices.Bluetooth.GenericAttributeProfile, winrt-Windows.Devices.Enumeration, winrt-Windows.Devices.Radios, winrt-Windows.Foundation, winrt-Windows.Foundation.Collections, winrt-Windows.Storage.Streams) 4.2.1
 
 ```text
 MIT License
