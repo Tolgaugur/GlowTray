@@ -167,8 +167,8 @@ Glowtray
 
 ### Short description
 
-> Control your Philips Hue Bluetooth light from the Windows system tray, without a Hue Bridge: brightness, white
-> tone, color, scenes, effects and automations that follow what your PC is doing.
+> An independent app to control your Philips Hue Bluetooth light from the Windows system tray, without a Hue Bridge:
+> brightness, white tone, color, scenes, effects and automations that follow what your PC is doing.
 
 (About 210 characters; only the first 270 are shown.)
 
@@ -203,7 +203,7 @@ Requirements
 Privacy
 Glowtray has no telemetry, ads or accounts, and its own code makes no network connections. Settings, statistics and the log stay on your PC.
 
-Glowtray is free and open source under the MIT License. It is an independent project, not affiliated with or endorsed by Signify or Philips. Philips and Hue are trademarks of their respective owners.
+Glowtray is free and open source under the MIT License. It is an independent project, not affiliated with or endorsed by Signify, Philips or the makers of f.lux. Philips, Hue and f.lux are trademarks of their respective owners and are named only to describe compatible hardware and software.
 ```
 
 (Plain text only: no HTML or URLs in the description.)
@@ -236,7 +236,7 @@ out; the description names the supported lights.
 
 ### Additional listing fields
 
-- **Copyright and trademark info:** `© 2026 Tolga Uğur. Philips and Hue are trademarks of their respective owners; Glowtray is not affiliated with Signify or Philips.`
+- **Copyright and trademark info:** `© 2026 Tolga Uğur. Philips, Hue and f.lux are trademarks of their respective owners; Glowtray is not affiliated with Signify, Philips or f.lux.`
 - **Additional license terms:** `Free and open-source software under the MIT License: https://github.com/Tolgaugur/GlowTray/blob/main/LICENSE`
 - **Developed by:** Tolga Uğur
 

@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- Settings shows that Glowtray is independent and not affiliated with Signify, Philips or f.lux.
+
 ## [1.4.0] - 2026-12-15
 
 ### Added

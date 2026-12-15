@@ -209,8 +209,10 @@ Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBU
 
 ## Disclaimer
 
-Glowtray is an independent project. It is not affiliated with, endorsed by, or sponsored by Signify or Philips.
-"Philips" and "Hue" are trademarks of their respective owners and are used here only to describe compatible hardware.
+Glowtray is an independent project. It is not affiliated with, endorsed by, or sponsored by Signify, Philips or the
+makers of f.lux. "Philips" and "Hue" are trademarks of their respective owners and are used here only to describe
+compatible hardware; "f.lux" is a trademark of its owner and is used only to describe the optional f.lux sync. Glowtray
+uses no Philips, Hue or Signify logos, and it does not use the Hue Bridge API or any Signify software.
 
 ## License
 
