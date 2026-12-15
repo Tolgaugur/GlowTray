@@ -57,7 +57,6 @@ DEFAULTS = {
     "stats": {"watts": 9, "price": 0},
     "timer_action": "off",
     "first_run": True,
-    "tray_promoted": False,
 }
 
 

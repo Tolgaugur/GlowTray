@@ -5,12 +5,30 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- `Glowtray.exe` now carries Windows version information (product name, file and product version) taken from the
+  app's version number, and the release build stops if the tag, the app version or the exe metadata disagree.
+- A [privacy policy](PRIVACY.md) and a [code signing policy](CODE_SIGNING_POLICY.md), linked from the README and the
+  release notes. Releases are still unsigned.
+- A `CI` workflow that tests and builds every pull request without publishing anything.
+
+### Changed
+- Glowtray no longer moves its tray icon onto the Windows 11 taskbar by itself on first start. That changed a
+  Windows setting without asking; it is now the *Show icon on the taskbar* switch in *Settings* (off unless you turn
+  it on), and the first-start notice says where to find the icon and the switch.
+- Release builds install every package, including indirect dependencies and setuptools, from
+  `requirements-lock.txt` at fixed versions with hash checking, and the workflows' actions are pinned to commit SHAs.
+- Release tags must point at a commit on `main`; the release build also runs the tests.
+- The release workflow is ready for SignPath signing (skipped until it is configured) and computes the published
+  SHA-256 after signing.
+
 ### Security
 - Update Pillow to 13.0.0, which fixes the 43 Pillow advisories GitHub reports for 12.3.0. Glowtray only draws its
   tray icon with Pillow and never opens image files, so none of them could be triggered from the app, but the
   vulnerable code was bundled into the exe.
 
 ### Fixed
+- The tests no longer fail on Windows because of the system code page or a Unix-only path.
 - `THIRD_PARTY_LICENSES.md` now lists setuptools (with the packages it vendors), packaging and PyInstaller's run-time
   files, which PyInstaller puts into the exe. The list is now taken from the build output instead of
   `requirements.txt`, so it can't miss what PyInstaller adds on its own.

@@ -77,7 +77,7 @@ MOCK = """<style>html,body{width:%dpx!important;height:%dpx!important}</style>
 (() => {
   const INIT = %s;
   const STATS = %s;
-  const fixed = { init: INIT, monitors: [], processes: [], stats: STATS };
+  const fixed = { init: INIT, monitors: [], processes: [], stats: STATS, taskbar_icon_state: null };
   const api = new Proxy({}, { get: (_, k) => async () => k in fixed ? fixed[k] :
     k === "settings" ? { config: INIT.config, hotkeyErrors: [], autostart: false } :
     k === "sun" ? INIT.sun : k.startsWith("rule_") ? INIT.config.rules : { ok: true } });

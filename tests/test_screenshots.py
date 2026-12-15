@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import os
+import sys
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -25,11 +26,11 @@ class ReadmeScreenshotTests(unittest.TestCase):
             self.assertGreater(crop_height, 0)
 
     def test_stats_tiles_shrink_inside_compact_panel(self):
-        css = (Path(__file__).resolve().parents[1] / "app" / "ui" / "index.html").read_text()
+        css = (Path(__file__).resolve().parents[1] / "app" / "ui" / "index.html").read_text(encoding="utf-8")
         self.assertIn("grid-template-columns:repeat(3,minmax(0,1fr))", css)
 
     def test_compact_tab_labels_and_timeout_unit_stay_on_one_line(self):
-        ui = (Path(__file__).resolve().parents[1] / "app" / "ui" / "index.html").read_text()
+        ui = (Path(__file__).resolve().parents[1] / "app" / "ui" / "index.html").read_text(encoding="utf-8")
         self.assertIn(".tabs button{flex:1;min-width:0;", ui)
         self.assertIn("font-size:12px", ui.split(".tabs button{", 1)[1].split("}", 1)[0])
         self.assertIn(".timeout-value{display:inline-flex;", ui)
@@ -37,7 +38,7 @@ class ReadmeScreenshotTests(unittest.TestCase):
         self.assertIn('class="timeout-value"><input type="number" id="idleSec"', ui)
 
     def test_readme_shows_all_four_static_captures(self):
-        readme = (Path(__file__).resolve().parents[1] / "README.md").read_text()
+        readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
         for name, _ in shots.SHOTS.values():
             self.assertIn(f"docs/{name}", readme)
         self.assertNotIn("feature-tour.mp4", readme)
@@ -58,8 +59,9 @@ class ReadmeScreenshotTests(unittest.TestCase):
         self.assertIn('"series7"', page)
 
     def test_browser_override_supports_non_windows_capture(self):
-        with patch.dict(os.environ, {"GLOWTRAY_SCREENSHOT_BROWSER": "/bin/true"}):
-            self.assertEqual(shots.find_browser(), "/bin/true")
+        # Any existing executable will do; the Python running the tests exists on every platform
+        with patch.dict(os.environ, {"GLOWTRAY_SCREENSHOT_BROWSER": sys.executable}):
+            self.assertTrue(os.path.samefile(shots.find_browser(), sys.executable))
 
     def test_browser_override_rejects_missing_binary(self):
         with patch.dict(os.environ, {"GLOWTRAY_SCREENSHOT_BROWSER": "/missing/browser"}):

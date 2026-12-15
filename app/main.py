@@ -189,6 +189,12 @@ class Api:
     def settings(self, patch):
         return self._app.apply_settings(patch)
 
+    def taskbar_icon(self, on):
+        return self._app.set_taskbar_icon(on)
+
+    def taskbar_icon_state(self):
+        return winutil.get_tray_icon_promoted()
+
     def scan(self):
         try:
             return {"ok": True, "devices": self._app.light.scan()}
@@ -311,18 +317,10 @@ class App:
             time.sleep(3)
             self.auto.emit("startup")
             if cfg.get("first_run"):
-                self.notify(f"{APP_NAME} is running in the system tray. Click the bulb icon to open the panel. "
-                            "To start it with Windows, turn on Settings → Start with Windows.")
+                # Glowtray doesn't move its icon out of the overflow menu by itself; Settings has a switch for that
+                self.notify(f"{APP_NAME} is running in the system tray. If you don't see the bulb, click ^ next to the "
+                            "clock. In Settings you can start it with Windows and keep its icon on the taskbar.")
                 self.cfg.set("first_run", False)
-            if getattr(sys, "frozen", False) and not cfg.get("tray_promoted"):
-                time.sleep(2)
-                if winutil.promote_tray_icon():
-                    self.cfg.set("tray_promoted", True)
-                    try:
-                        self.tray.visible = False
-                        self.tray.visible = True
-                    except Exception:
-                        pass
         threading.Thread(target=later, daemon=True).start()
 
         if self.start_hidden:
@@ -520,6 +518,7 @@ class App:
                     "sunset": set_.strftime("%H:%M") if set_ else None},
             "version": VERSION,
             "autostart": winutil.get_autostart(),
+            "taskbarIcon": winutil.get_tray_icon_promoted(),
             "frozen": bool(getattr(sys, "frozen", False)),
             "systemDark": winutil.system_dark_mode(),
             "hotkeyErrors": self.sysevents.hotkey_errors,
@@ -607,6 +606,18 @@ class App:
             else:
                 self.flux.poke()
         return {"config": new, "hotkeyErrors": self.sysevents.hotkey_errors, "autostart": winutil.get_autostart()}
+
+    def set_taskbar_icon(self, on):
+        """Only on the user's request from Settings; Glowtray never changes this setting on its own."""
+        ok = winutil.set_tray_icon_promoted(bool(on))
+        if ok:
+            log.info("tray icon %s the taskbar", "shown on" if on else "moved off")
+            try:  # Explorer applies the change when the icon is added again
+                self.tray.visible = False
+                self.tray.visible = True
+            except Exception:
+                pass
+        return {"ok": ok, "on": winutil.get_tray_icon_promoted()}
 
     # ---------- system events ----------
 

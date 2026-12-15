@@ -14,7 +14,9 @@ No Hue Bridge needed (or supported). Not affiliated with Signify or Philips.</p>
   <a href="#installation">Get started</a> ·
   <a href="#requirements">Requirements</a> ·
   <a href="#supported-lights">Supported lights</a> ·
-  <a href="#match-screen">Match screen</a>
+  <a href="#match-screen">Match screen</a> ·
+  <a href="PRIVACY.md">Privacy policy</a> ·
+  <a href="CODE_SIGNING_POLICY.md">Code signing policy</a>
 </p>
 
 <p align="center">
@@ -42,7 +44,8 @@ doing: lock the screen and the light goes off, come back and it turns on, and at
 - **Light controls:** on/off, brightness, color temperature (2200–6500 K where supported), a color wheel and swatches
 - **Scenes:** built-in presets, plus saving the current light as a new scene; also available from the tray menu
 - **Sleep timer:** turn off, toggle, or fade out slowly after a set time
-- Dark and light themes, optional start with Windows, and a tray icon that shows the light's current color
+- Dark and light themes, optional start with Windows, and a tray icon that shows the light's current color (on
+  Windows 11, *Settings → Show icon on the taskbar* keeps it out of the ^ menu)
 
 ## Advanced features
 
@@ -121,6 +124,7 @@ winget upgrade Tolgaugur.Glowtray
 winget uninstall Tolgaugur.Glowtray
 ```
 
+If you turned on *Start with Windows*, turn it off before uninstalling, so no autostart entry is left behind.
 Uninstalling leaves your settings and stats in `%APPDATA%\Glowtray\` (see [Where data is stored](#where-data-is-stored)).
 A new version reaches winget only after it passes review in the winget repository, so it can show up there a few days
 after the GitHub release.
@@ -131,9 +135,16 @@ after the GitHub release.
    `%LOCALAPPDATA%\Programs\Glowtray\`.
 2. Optionally, check that the download is intact: each release lists the SHA-256 hash of `Glowtray.exe` and a
    PowerShell command that compares it with your file.
-3. Run it. Windows SmartScreen may warn you because the executable is not code-signed. Click
-   *More info → Run anyway*. You can also [build it yourself](#building-the-exe) from source.
+3. Run it. Windows SmartScreen may warn you because the executable is not code-signed (see the
+   [code signing policy](#code-signing-policy)). Click *More info → Run anyway*. You can also
+   [build it yourself](#building-the-exe) from source.
 4. A bulb icon appears in the system tray. Click it to open the panel.
+
+### Code signing policy
+
+Glowtray releases are not code-signed yet. The project is preparing an application to the SignPath Foundation
+open-source code signing program; it has not been accepted. The [code signing policy](CODE_SIGNING_POLICY.md) lists
+the team roles, how releases are built and approved, and will say from which version releases are signed.
 
 ### Connecting your bulb
 
@@ -163,16 +174,18 @@ Python 3.11 or newer is recommended.
 ## Building the exe
 
 ```powershell
-pip install -r requirements-dev.txt
+pip install --require-hashes --no-deps -r requirements-lock.txt
 pyinstaller glowtray.spec
 ```
 
-The single-file executable is written to `dist\Glowtray.exe`.
+The single-file executable is written to `dist\Glowtray.exe`. `requirements-lock.txt` pins every package the build
+uses, with its hash, so you get the same versions as the release build (64-bit Windows, Python 3.11).
 
 ## Where data is stored
 
 Settings, usage stats and the log file are stored in `%APPDATA%\Glowtray\`. Use *Settings → Log folder* to open it.
 Glowtray has no telemetry and makes no network connections of its own. It talks only to your bulb over Bluetooth.
+See the [privacy policy](PRIVACY.md) for everything it stores and accesses.
 The log can contain your bulb's Bluetooth address and file paths with your user name, so check it before sharing it
 in an issue.
 
