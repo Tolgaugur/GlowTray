@@ -20,8 +20,7 @@ import trayicon
 import winutil
 from automation import Automation
 from config import APP_DIR, LOG_PATH, Config, new_id
-from fluxsync import FluxSync
-from light import Light
+from light import Light, friendly_error
 from screen import ScreenSync, list_monitors
 from stats import Stats
 from sysevents import SysEvents
@@ -51,9 +50,9 @@ def licenses_file():
 def describe_action(a, scenes):
     t = a.get("type")
     if t == "on":
-        return "Turn on"
+        return "Turn light on"
     if t == "off":
-        return "Turn off"
+        return "Turn light off"
     if t == "toggle":
         return "Toggle"
     if t == "brightness":
@@ -66,17 +65,15 @@ def describe_action(a, scenes):
         s = next((s for s in scenes if s["id"] == a.get("scene")), None)
         return f"Scene: {s['name'] if s else '?'}"
     if t == "fade":
-        return f"Fade to {a.get('to')}% ({a.get('minutes')} min)"
+        return f"Fade to {a.get('to')}% over {a.get('minutes')} min"
     if t == "effect":
         return f"Effect: {EFFECT_NAMES.get(a.get('effect'), a.get('effect'))}"
     if t == "stop_effect":
         return "Stop effect"
     if t == "blink":
-        return "Blink"
+        return f"Blink {a.get('times', 3)}×"
     if t == "notify":
         return "Notification"
-    if t == "flux":
-        return "f.lux sync " + ("on" if a.get("on", True) else "off")
     return t or "?"
 
 
@@ -97,15 +94,12 @@ class Api:
         self._app.light.toggle()
 
     def brightness(self, pct):
-        self._app.flux.manual("bri")
         self._app.light.set_brightness(pct)
 
     def temperature(self, kelvin):
-        self._app.flux.manual("color")
         self._app.light.set_temperature(int(kelvin))
 
     def color(self, hex_color):
-        self._app.flux.manual("color")
         self._app.light.set_color(hex_color)
 
     def effect(self, name):
@@ -211,7 +205,7 @@ class Api:
             return {"ok": True, "devices": self._app.light.scan()}
         except Exception as e:
             log.exception("scan")
-            return {"ok": False, "error": str(e)}
+            return {"ok": False, "error": friendly_error(e)}
 
     def pair(self, address):
         return self._app.light.pair(address)
@@ -234,9 +228,6 @@ class Api:
 
     def monitors(self):
         return [{"id": m["id"], "label": m["label"]} for m in list_monitors()]
-
-    def flux_resume(self):
-        self._app.flux.resume()
 
     def stats(self):
         return self._app.stats.summary()
@@ -273,7 +264,6 @@ class App:
         self.light = Light(self.cfg.get, self._on_light)
         self.sysevents = SysEvents(self._on_sys)
         self.auto = Automation(self)
-        self.flux = FluxSync(self)
         self.stats = Stats(self)
         self.window = None
         self.tray = None
@@ -325,7 +315,6 @@ class App:
         self.sysevents.start()
         self.sysevents.set_hotkeys(cfg["hotkeys"])
         self.auto.start()
-        self.flux.start()
         self.stats.start()
         threading.Thread(target=self._push_loop, name="push", daemon=True).start()
         self._start_tray()
@@ -523,9 +512,6 @@ class App:
             return None
         return {"end": t["end"] * 1000, "action": t["action"], "minutes": t["minutes"]}
 
-    def push_flux(self, st):
-        self.js(f"hue.onFlux({json.dumps(st)})")
-
     def push_timer(self):
         self.js(f"hue.onTimer({json.dumps(self.timer_payload())})")
 
@@ -551,7 +537,6 @@ class App:
             "hotkeyErrors": self.sysevents.hotkey_errors,
             "activity": list(self.activity),
             "pinned": self.pinned,
-            "flux": self.flux.status,
         }
 
     # ---------- actions ----------
@@ -560,12 +545,10 @@ class App:
         return next((s for s in self.cfg.get()["scenes"] if s["id"] == sid), None)
 
     def apply_scene(self, scene):
-        self.flux.manual("color")
         self.stats.count("scenes", scene.get("id"))
         self.light.apply_scene(scene)
 
     def start_effect(self, name):
-        self.flux.manual("color")
         self.stats.count("effects", name)
         if name == "screen":
             sync = ScreenSync(lambda: self.cfg.get()["screen"])
@@ -584,27 +567,20 @@ class App:
             elif t == "toggle":
                 L.toggle()
             elif t == "brightness":
-                self.flux.manual("bri")
                 L.set_brightness(a.get("pct", 100))
             elif t == "temperature":
-                self.flux.manual("color")
                 L.set_temperature(a.get("kelvin", 2700))
             elif t == "color":
-                self.flux.manual("color")
                 L.set_color(a.get("color", "#ffffff"))
             elif t == "scene":
                 s = self.find_scene(a.get("scene"))
                 if s:
                     self.apply_scene(s)
             elif t == "fade":
-                self.flux.manual("color" if a.get("kelvin") or a.get("color") else "bri")
                 L.fade(a.get("to", 100), a.get("minutes", 10), bool(a.get("from_low")),
                        kelvin=a.get("kelvin") or None, color=a.get("color") or None)
             elif t == "effect":
                 self.start_effect(a.get("effect", "candle"))
-            elif t == "flux":
-                self.apply_settings({"flux": {"enabled": bool(a.get("on", True))}})
-                self.js(f"hue.onConfig({json.dumps(self.cfg.get())})")
             elif t == "stop_effect":
                 L.stop_auto()
             elif t == "blink":
@@ -629,11 +605,6 @@ class App:
             self.light.switch_device()
         if "connection" in patch and new["connection"]["mode"] == "keep":
             self.light.connect()
-        if "flux" in patch:
-            if patch["flux"].get("enabled"):
-                self.flux.resume()
-            else:
-                self.flux.poke()
         return {"config": new, "hotkeyErrors": self.sysevents.hotkey_errors, "autostart": winutil.get_autostart(),
                 "autostartNote": note}
 
@@ -659,10 +630,8 @@ class App:
             elif h == "panel":
                 threading.Thread(target=self.toggle_panel, daemon=True).start()
             elif h == "bri_up":
-                self.flux.manual("bri")
                 self.light.step_brightness(10)
             elif h == "bri_down":
-                self.flux.manual("bri")
                 self.light.step_brightness(-10)
             return
         if name == "show_panel":

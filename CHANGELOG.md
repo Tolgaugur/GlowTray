@@ -5,7 +5,14 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+
+- Bluetooth errors from a non-English Windows are shown in English instead of the PC's display language.
+- The automation activity log uses the same wording as the automation list.
+
 ### Added
+
+- Microsoft Store listing images in `store-listing/`, rendered from the real panel by `tools/store_listing.py`.
 - *Settings → Licenses* opens the third-party licenses and notices. `Glowtray.exe` now contains a copy, so the exe that
   WinGet installs on its own carries them too; CI, the release build and the MSIX build fail if that copy differs from
   the published `THIRD_PARTY_LICENSES.md`.
@@ -14,14 +21,18 @@ All notable changes to this project are documented here. The format is based on
   hue-ble-ctl (Bluetooth protocol reference).
 
 ### Changed
-- White tones are shown on screen (tray icon, scene swatches) and matched by f.lux sync with a new black-body color
-  calculation, written from published formulas, in place of code whose license could not be established. Colors
-  change slightly (up to about 8 of 255 steps per channel between 2200 and 6500 K, more below 2000 K), and f.lux
-  sync may pick a temperature up to about 150 K different. The color wheel's HSV conversion was rewritten the same way and looks the same.
+
+- White tones are drawn on screen (tray icon, scene swatches) with a new black-body color calculation, written from
+  published formulas, in place of code whose license could not be established. Colors change slightly: up to about
+  8 of 255 steps per channel between 2200 and 6500 K. The color wheel's HSV conversion was rewritten the same way and
+  looks the same.
 - The sunrise and sunset calculation is credited to its actual source, the U.S. Naval Observatory's *Almanac for
   Computers*, instead of NOAA.
 
 ### Removed
+
+- The screen color temperature sync and its automation action. Its settings, and automation rules that only
+  switched it, are removed from the settings file on the next start.
 - An unused Bluetooth characteristic constant.
 
 ## [1.4.0] - 2026-12-15

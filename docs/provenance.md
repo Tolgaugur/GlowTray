@@ -39,8 +39,9 @@ from *Settings → Licenses*), and the one in the MSIX package. Edit the source 
 | Color characteristic format: CIE x and y as two little-endian uint16 scaled to 0xFFFF | Bleak's example (writes a different, RGB-based format), hue-ble-ctl (no color support), the GATT dump at gist `shinyquagsire23/f7907fdf6b470200702e75a30135caf3` (names the characteristic only), npaun/philble | Not found in any of them. | **Open:** the source of this wire format was not established. It is a fact about the bulb's interface rather than code. |
 | `PHILIPS_UUID` (0xFE0F) | Bluetooth SIG, `assigned_numbers/uuids/member_uuids.yaml` | Listed as assigned to "Signify Netherlands B.V. (formerly Philips Lighting B.V.)". | Documented. |
 | `NAME_CHAR` (`97fe6561-0003-…`) in `app/light.py` | The GATT dump gist above (no license stated) | It names this characteristic "userDefinedDeviceName". Glowtray never used the constant. | **Removed.** |
-| Win32 declarations (`ctypes` structures, constants, message numbers) in `app/winutil.py`, `app/sysevents.py`, `app/screen.py`, `app/fluxsync.py` | Microsoft's Win32 API documentation | Declarations of the documented API; no distinctive third-party code found. | None. |
+| Win32 declarations (`ctypes` structures, constants, message numbers) in `app/winutil.py`, `app/sysevents.py`, `app/screen.py` | Microsoft's Win32 API documentation | Declarations of the documented API; no distinctive third-party code found. | None. |
 | `ScreenSync.analyze` (`app/screen.py`) | — | Rec. 709 luma weights (0.2126, 0.7152, 0.0722) are from the standard; the hue-histogram approach did not match any source searched for. | None. |
+| `tools/store_listing.py` and `store-listing/*.png` (added on main during the audit) | — | Drawn with Pillow from the panel, rendered by Edge, and the bulb from `app/trayicon.py`; the documentation MAC address comes from RFC 7042's reserved range. No third-party code or images found. Text is set in Segoe UI, read from the Windows fonts folder; the fonts are not distributed, only rendered into the images. | None; see residual uncertainty. |
 | Build, packaging and test tools | — | No third-party code found; the MSIX tools use Microsoft's documented manifest schema and SDK tools. | None. |
 
 ### Residual uncertainty
@@ -48,6 +49,8 @@ from *Settings → Licenses*), and the one in the MSIX package. Edit the source 
 - Philips' color conversion guidance, which rgbxy follows, is published on the Hue developer portal behind a login.
   Its terms were not reviewed. Glowtray does not reproduce that document; it uses the conversion steps and numbers that
   rgbxy, an MIT-licensed project, also uses.
+- The Store listing images contain text rendered in Microsoft's Segoe UI fonts. Microsoft's font redistribution
+  terms were not reviewed; no font file is shipped with Glowtray.
 - The comparison was done by reading code and searching for distinctive constants and structure. It cannot rule out
   that some short or generic piece of code was taken from a source that was not found.
 - Code written by contributors after this audit is covered by CONTRIBUTING.md, which asks for the source and license

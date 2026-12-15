@@ -148,14 +148,38 @@ def kelvin_to_rgb(k):
     return tuple(max(0, min(255, round(255 * _srgb_encode(c / m)))) for c in rgb)
 
 
+ERR_NOT_FOUND = "Bulb not found. A phone may be connected to it, or the bulb is powered off."
+ERR_UNREACHABLE = "Bulb unreachable. Close the Hue app on your phone and try again."
+ERR_ACCESS = "Access denied. You may need to pair the bulb with Windows again."
+
+# Windows describes its errors in the display language of the PC, so a Turkish or German Windows would put a
+# Turkish or German sentence into the English panel. These are recognized by their HRESULT instead of their text.
+WIN_ERRORS = {
+    0x80070490: ERR_NOT_FOUND,     # ERROR_NOT_FOUND: element not found
+    0x800705B4: ERR_NOT_FOUND,     # ERROR_TIMEOUT
+    0x8007048F: ERR_UNREACHABLE,   # ERROR_DEVICE_NOT_CONNECTED
+    0x800710DF: ERR_UNREACHABLE,   # ERROR_DEVICE_NOT_AVAILABLE
+    0x80070015: ERR_UNREACHABLE,   # ERROR_NOT_READY
+    0x8007001F: ERR_UNREACHABLE,   # ERROR_GEN_FAILURE: the device is not functioning
+    0x80070005: ERR_ACCESS,        # E_ACCESSDENIED
+}
+
+
 def friendly_error(e):
+    code = getattr(e, "winerror", None)
+    code = code & 0xFFFFFFFF if isinstance(code, int) else None
+    if code in WIN_ERRORS:
+        return WIN_ERRORS[code]
     s = f"{type(e).__name__}: {e}".lower()
     if "not found" in s or "was not found" in s or isinstance(e, asyncio.TimeoutError) or "timeout" in s:
-        return "Bulb not found. A phone may be connected to it, or the bulb is powered off."
+        return ERR_NOT_FOUND
     if "unreachable" in s:
-        return "Bulb unreachable. Close the Hue app on your phone and try again."
+        return ERR_UNREACHABLE
     if "access" in s or "denied" in s or "auth" in s:
-        return "Access denied. You may need to pair the bulb with Windows again."
+        return ERR_ACCESS
+    if code is not None:
+        # Any other Windows error: its text is in the PC's display language, so show the code instead
+        return f"Bluetooth error 0x{code:08X}. Try Reconnect, or turn the bulb off and on again."
     return str(e) or type(e).__name__
 
 

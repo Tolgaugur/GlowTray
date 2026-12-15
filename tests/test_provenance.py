@@ -38,12 +38,6 @@ class ColorTemperatureTests(unittest.TestCase):
         self.assertEqual(blues, sorted(blues))
         self.assertGreaterEqual(min(colors[-1]), 245)  # 6500 K is close to white
 
-    @unittest.skipUnless(sys.platform == "win32", "Windows only")
-    def test_flux_sync_reads_back_every_temperature_it_tabulates(self):
-        import fluxsync
-        for k, norm in fluxsync._TABLE:
-            self.assertEqual(fluxsync.estimate(norm)[0], k)
-
     def test_code_whose_license_was_not_established_is_gone(self):
         # Tanner Helland's temperature fit (code on a page licensed CC BY-SA 4.0 for text, no license for code) and
         # an HSV conversion written like a CC BY-SA Stack Overflow answer were replaced
