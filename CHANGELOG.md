@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Security
+- Update Pillow to 13.0.0, which fixes the 43 Pillow advisories GitHub reports for 12.3.0. Glowtray only draws its
+  tray icon with Pillow and never opens image files, so none of them could be triggered from the app, but the
+  vulnerable code was bundled into the exe.
+
 ### Fixed
 - `THIRD_PARTY_LICENSES.md` now lists setuptools (with the packages it vendors), packaging and PyInstaller's run-time
   files, which PyInstaller puts into the exe. The list is now taken from the build output instead of
