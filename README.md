@@ -173,6 +173,9 @@ pyinstaller glowtray.spec
 The single-file executable is written to `dist\Glowtray.exe`. `requirements-lock.txt` pins every package the build
 uses, with its hash, so you get the same versions as the release build (64-bit Windows, Python 3.11).
 
+The MSIX package for the Microsoft Store is built from the same source and version with `python tools/msix.py build`;
+see [docs/msix.md](docs/msix.md). The exe is not code-signed; see [CODE_SIGNING.md](CODE_SIGNING.md).
+
 ## Where data is stored
 
 Settings, usage stats and the log file are stored in `%APPDATA%\Glowtray\`. Use *Settings → Log folder* to open it.
@@ -197,6 +200,7 @@ for the tray icon.
 | `app/fluxsync.py` | Reads f.lux's gamma ramp and mirrors it on the bulb |
 | `app/screen.py` | Screen capture for the *match screen* effect |
 | `app/stats.py` | Usage statistics |
+| `app/appmodel.py` | What differs when Glowtray runs from its MSIX package (data folder, start with Windows) |
 | `app/ui/index.html` | The whole panel UI (HTML, CSS and JS in one file) |
 
 ## Contributing

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Package manifest for the Microsoft Store (MSIX) build of Glowtray. tools/msix.py copies it into the package layout
+  and fills in Identity Version with the four-part version derived from VERSION in app/main.py (1.3.1 -> 1.3.1.0).
+  Do not write a version number here.
+
+  Identity Name, Publisher and PublisherDisplayName are the values Partner Center assigned to Glowtray (Product
+  identity). The Store rejects a package whose values differ, including case and punctuation.
+  docs/msix.md explains every capability and extension declared here.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap5 rescap">
+
+  <Identity
+    Name="TolgaUur.Glowtray"
+    Publisher="CN=B48091D6-053E-41A9-8454-0FD6B17AFA54"
+    Version="@VERSION@"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Glowtray</DisplayName>
+    <PublisherDisplayName>Tolga Uğur</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>Control Philips Hue Bluetooth lights from the Windows system tray, without a Hue Bridge.</Description>
+  </Properties>
+
+  <Dependencies>
+    <!-- Windows 10 version 2004 or later, and Windows 11. The Microsoft Edge WebView2 Runtime is part of Windows. -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <!-- A packaged Win32 desktop app: it runs as a normal medium-integrity process, not in an AppContainer -->
+    <Application Id="Glowtray" Executable="Glowtray.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Glowtray"
+        Description="Control Philips Hue Bluetooth lights from the Windows system tray, without a Hue Bridge."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\SmallTile.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!--
+          Settings → Start with Windows. Off until the user turns it on in Glowtray; the user can also turn it on or
+          off in Windows Settings → Apps → Startup or in Task Manager, and Glowtray never overrides that choice.
+          TaskId must match STARTUP_TASK_ID in app/appmodel.py.
+        -->
+        <uap5:Extension Category="windows.startupTask" Executable="Glowtray.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:StartupTask TaskId="GlowtrayStartup" Enabled="false" DisplayName="Glowtray" />
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- Required for every packaged Win32 desktop app (restricted capability; justification in docs/msix.md) -->
+    <rescap:Capability Name="runFullTrust" />
+    <!-- Bluetooth LE: discover, pair with and control the Hue light -->
+    <DeviceCapability Name="bluetooth" />
+    <!-- Bluetooth radio state, which the Bluetooth library reads before it scans -->
+    <DeviceCapability Name="radios" />
+  </Capabilities>
+</Package>

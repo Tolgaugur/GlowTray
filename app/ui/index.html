@@ -392,9 +392,9 @@ function throttle(fn, ms) {
     else t = setTimeout(() => { last = Date.now(); fn(...args); }, ms - (now - last));
   };
 }
-function toast(msg) {
+function toast(msg, ms = 1800) {
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 1800);
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
 }
 const lightColor = st => st.mode === "xy" && st.rgb ? st.rgb : kelvinToRgb(st.ct || 2700);
 
@@ -1050,7 +1050,7 @@ const hasLocation = () => CFG.location.lat != null && CFG.location.lon != null;
 async function saveSettings(patch, msg = "Saved") {
   const r = await api().settings(patch);
   CFG = r.config; INFO.hotkeyErrors = r.hotkeyErrors; INFO.autostart = r.autostart;
-  renderSettings(); applyTheme(); toast(msg);
+  renderSettings(); applyTheme(); r.autostartNote ? toast(r.autostartNote, 5000) : toast(msg);
 }
 function renderSettings() {
   $("#devName").textContent = CFG.device.name || (CFG.device.address ? "Hue bulb" : "Glowtray");

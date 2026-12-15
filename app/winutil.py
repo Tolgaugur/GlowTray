@@ -6,6 +6,8 @@ import os
 import sys
 import winreg
 
+import appmodel
+
 log = logging.getLogger("glowtray.win")
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -162,7 +164,13 @@ def exe_command():
     return f'"{pyw}" "{os.path.abspath(sys.argv[0])}" --tray'
 
 
+STARTUP_SETTINGS_HINT = "Windows Settings → Apps → Startup"
+
+
 def get_autostart():
+    """Is Start with Windows on? Portable: the Run value exists. Store version: the startup task is enabled."""
+    if appmodel.is_packaged():
+        return appmodel.startup_task_state() in ("enabled", "enabled_by_policy")
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
             return bool(winreg.QueryValueEx(k, RUN_NAME)[0])
@@ -170,7 +178,30 @@ def get_autostart():
         return False
 
 
+def autostart_blocked():
+    """Why Glowtray can't turn Start with Windows on by itself, or None. Store version only: once the user turns the
+    startup task off in Windows Settings or Task Manager (or a policy controls it), only they can turn it back on."""
+    state = appmodel.startup_task_state() if appmodel.is_packaged() else None
+    if state == "disabled_by_user":
+        return f"Start with Windows is turned off for Glowtray in {STARTUP_SETTINGS_HINT}. Turn it on there."
+    if state in ("disabled_by_policy", "enabled_by_policy"):
+        return "Start with Windows for Glowtray is managed by your organization."
+    return None
+
+
+def sync_autostart(enabled):
+    """At start-up, make the portable exe's Run value match the setting (it may have moved since). The Store version
+    keeps no copy of this choice: the startup task's state, which the user can change in Windows, is the setting."""
+    if appmodel.is_packaged() or not getattr(sys, "frozen", False):
+        return
+    set_autostart(enabled)
+
+
 def set_autostart(enabled):
+    if appmodel.is_packaged():
+        state = appmodel.set_startup_task(bool(enabled))
+        return state in (("enabled", "enabled_by_policy") if enabled else ("disabled", "disabled_by_user",
+                                                                          "disabled_by_policy"))
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
             try:
@@ -194,9 +225,15 @@ NOTIFY_ICON_SETTINGS = r"Control Panel\NotifyIconSettings"
 
 
 def _tray_icon_entry():
-    """Name of Windows 11's NotifyIconSettings entry for this exe, or None (not frozen, Windows 10, not shown yet)."""
+    """Name of Windows 11's NotifyIconSettings entry for this exe, or None (not frozen, Windows 10, not shown yet,
+    or the Store version)."""
     if not getattr(sys, "frozen", False):
         return None  # from source the entry would be python(w).exe's, shared with other scripts
+    if appmodel.is_packaged():
+        # Inside an MSIX package, writes under HKCU go to a private copy of the registry that Explorer never reads,
+        # so the switch could not work. Users of the Store version use Windows Settings → Personalization →
+        # Taskbar → Other system tray icons, which is the same setting.
+        return None
     target = os.path.normcase(os.path.abspath(sys.executable))
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, NOTIFY_ICON_SETTINGS) as root:

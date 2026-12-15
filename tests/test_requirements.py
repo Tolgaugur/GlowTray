@@ -59,7 +59,7 @@ class WorkflowPinTests(unittest.TestCase):
                 self.assertRegex(ref, r"@[0-9a-f]{40}$", f"{wf.name}: {ref} is not pinned to a commit SHA")
 
     def test_release_and_ci_install_from_the_lock_file(self):
-        for name in ("release.yml", "ci.yml"):
+        for name in ("release.yml", "ci.yml", "msix.yml"):
             text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
             self.assertIn("pip install --require-hashes --no-deps -r requirements-lock.txt", text)
             self.assertNotIn("pip install -r requirements", text)

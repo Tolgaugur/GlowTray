@@ -1,9 +1,19 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Build with:  pyinstaller glowtray.spec
+# Portable exe (GitHub Releases, WinGet):   pyinstaller glowtray.spec
+#   -> dist/Glowtray.exe, one self-extracting file
+# Folder for the MSIX package (Store):      pyinstaller glowtray.spec -- --onedir
+#   -> dist/Glowtray/Glowtray.exe plus its _internal folder; tools/msix.py runs this with its own work and dist paths
+# Both are built from the same Analysis, so they contain the same code and the same third-party files.
 # Paths are relative to this file, so the build works from any checkout location.
+import argparse
 import os
 import re
 import sys
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--onedir", action="store_true",
+                    help="build a folder instead of one file: the layout the MSIX package needs")
+options = parser.parse_args()
 
 ROOT = os.path.abspath(SPECPATH)
 APP = os.path.join(ROOT, "app")
@@ -37,19 +47,15 @@ a.binaries = [entry for entry in a.binaries if not UCRT.match(os.path.basename(e
 
 pyz = PYZ(a.pure)
 
-exe = EXE(
-    pyz,
-    a.scripts,
-    a.binaries,
-    a.datas,
-    [],
+# UPX stays off. PyInstaller only uses it when upx.exe is on PATH, which GitHub's runners don't have, so releases
+# never were compressed; turning it off makes that explicit and keeps a build machine with UPX from producing a
+# different, packed exe, which antivirus engines flag more often.
+EXE_OPTIONS = dict(
     name="Glowtray",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
-    upx_exclude=[],
-    runtime_tmpdir=None,
+    upx=False,
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
@@ -59,3 +65,11 @@ exe = EXE(
     icon=[os.path.join(APP, "icon.ico")],
     version=version_info.build(),
 )
+
+if options.onedir:
+    # The MSIX package installs to a read-only folder; the app runs from there without extracting itself to %TEMP%
+    # on every start
+    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, **EXE_OPTIONS)
+    coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, upx_exclude=[], name="Glowtray")
+else:
+    exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], upx_exclude=[], runtime_tmpdir=None, **EXE_OPTIONS)

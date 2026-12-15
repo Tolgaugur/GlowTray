@@ -12,6 +12,8 @@ EXE = r"C:\Tools\Glowtray\Glowtray.exe"
 
 
 def load_winutil():
+    if str(ROOT / "app") not in sys.path:
+        sys.path.insert(0, str(ROOT / "app"))  # winutil imports appmodel
     spec = importlib.util.spec_from_file_location("glowtray_winutil", ROOT / "app" / "winutil.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

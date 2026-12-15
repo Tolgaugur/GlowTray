@@ -28,6 +28,13 @@ copy of Glowtray (*Settings → Quit app*) before starting the development versi
 A real Hue Bluetooth bulb is needed to test anything that touches the light. Changes that only affect the UI, the rule
 engine or the stats can mostly be tested without one, since the app keeps working while disconnected.
 
+## Portable exe and Microsoft Store package
+
+The same code runs as the portable `Glowtray.exe` and from the MSIX package for the Microsoft Store. Anything that
+writes files, changes Windows settings or the registry, or runs at sign-in may need to behave differently inside the
+package: put that decision in `app/appmodel.py` (`appmodel.is_packaged()`), never in a separate copy of the code, and
+see [docs/msix.md](docs/msix.md) for what differs and how to build and test the package locally.
+
 ## Pull requests
 
 - Keep each PR focused on one change. For a bigger feature, consider opening an issue first to discuss it.
