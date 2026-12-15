@@ -18,7 +18,7 @@ import trayicon
 import winutil
 from automation import Automation
 from config import APP_DIR, LOG_PATH, Config, new_id
-from light import Light
+from light import Light, friendly_error
 from screen import ScreenSync, list_monitors
 from stats import Stats
 from sysevents import SysEvents
@@ -40,9 +40,9 @@ def resource(rel):
 def describe_action(a, scenes):
     t = a.get("type")
     if t == "on":
-        return "Turn on"
+        return "Turn light on"
     if t == "off":
-        return "Turn off"
+        return "Turn light off"
     if t == "toggle":
         return "Toggle"
     if t == "brightness":
@@ -55,13 +55,13 @@ def describe_action(a, scenes):
         s = next((s for s in scenes if s["id"] == a.get("scene")), None)
         return f"Scene: {s['name'] if s else '?'}"
     if t == "fade":
-        return f"Fade to {a.get('to')}% ({a.get('minutes')} min)"
+        return f"Fade to {a.get('to')}% over {a.get('minutes')} min"
     if t == "effect":
         return f"Effect: {EFFECT_NAMES.get(a.get('effect'), a.get('effect'))}"
     if t == "stop_effect":
         return "Stop effect"
     if t == "blink":
-        return "Blink"
+        return f"Blink {a.get('times', 3)}×"
     if t == "notify":
         return "Notification"
     return t or "?"
@@ -195,7 +195,7 @@ class Api:
             return {"ok": True, "devices": self._app.light.scan()}
         except Exception as e:
             log.exception("scan")
-            return {"ok": False, "error": str(e)}
+            return {"ok": False, "error": friendly_error(e)}
 
     def pair(self, address):
         return self._app.light.pair(address)

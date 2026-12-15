@@ -5,6 +5,15 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+
+- Bluetooth errors from a non-English Windows are shown in English instead of the PC's display language.
+- The automation activity log uses the same wording as the automation list.
+
+### Added
+
+- Microsoft Store listing images in `store-listing/`, rendered from the real panel by `tools/store_listing.py`.
+
 ### Removed
 
 - The screen color temperature sync and its automation action. Its settings, and automation rules that only

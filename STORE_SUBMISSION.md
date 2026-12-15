@@ -109,9 +109,9 @@ Use the text in [Listing content](#listing-content) below. Screenshots and image
 
 | Item | Requirement | Source |
 |---|---|---|
-| Screenshots (desktop) | At least 1 (up to 10, four or more recommended); PNG; at least 1366 × 768; captions up to 200 characters | Must be made for the Store: the README images (300 px wide) are too small. Capture the panel open over a clean desktop at 1920 × 1080 or larger, with no personal data or real bulb address visible. |
+| Screenshots (desktop) | At least 1 (up to 10, four or more recommended); PNG; at least 1366 × 768; captions up to 200 characters | `store-listing/glowtray-screenshot-0*-1920x1080.png` in the repository, rendered from the real panel with sample data by `python tools/store_listing.py` (no personal data or real bulb address) |
 | 1:1 App tile icon | 300 × 300 PNG, "strongly recommended" | `store-listing/StoreTileIcon-300x300.png` from the artifact |
-| Store logos 2:3 / 1:1 box art | Games only | Not needed |
+| Poster art 720 × 1080, box art 1080 × 1080, super hero art 1920 × 1080 | Optional for apps | `store-listing/glowtray-poster-art-720x1080.png`, `glowtray-box-art-1080x1080.png`, `glowtray-super-hero-art-1920x1080.png` (no title, as required) |
 | Trailer | Optional | — |
 
 Suggested screenshots and captions:

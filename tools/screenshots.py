@@ -9,6 +9,7 @@ and Pillow (already a Glowtray dependency).
 import copy
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -27,6 +28,13 @@ SHOTS = {"light": ("screenshot-light.png", 515),
 
 sys.path.insert(0, os.path.join(ROOT, "app"))
 import config  # noqa: E402  (only DEFAULTS is used; nothing is read from or written to %APPDATA%)
+from stats import DAY_NAMES  # noqa: E402  (the labels of the 7-day chart; no stats file is opened)
+
+
+def app_version():
+    """VERSION from app/main.py, read as text: importing main would start pulling in the tray and WebView."""
+    with open(os.path.join(ROOT, "app", "main.py"), encoding="utf-8") as f:
+        return re.search(r'^VERSION = "([^"]+)"', f.read(), re.M).group(1)
 
 
 def sample_data():
@@ -44,8 +52,9 @@ def sample_data():
         "config": cfg,
         "state": {"connected": True, "busy": False, "error": None, "on": True, "bri": 78, "ct": 2700,
                   "rgb": "#ff7a2f", "mode": "xy", "has_color": True, "has_ct": True, "effect": None, "fading": False},
-        "timer": None, "sun": {"sunrise": "08:02", "sunset": "18:51"}, "version": "1.2.0", "autostart": False,
+        "timer": None, "sun": {"sunrise": "08:02", "sunset": "18:51"}, "version": app_version(), "autostart": False,
         "frozen": True, "systemDark": True, "hotkeyErrors": [], "pinned": False,
+        # The same wording as main.describe_action, which writes these lines in the app
         "activity": [{"time": "18:36", "source": "Turn on at sunset", "text": "Scene: Relax"},
                      {"time": "13:12", "source": "Turn off when PC locks", "text": "Turn light off"},
                      {"time": "07:30", "source": "Wake-up light", "text": "Fade to 100% over 15 min"}],
@@ -59,7 +68,7 @@ def sample_stats():
     series30 = [{"date": (today - timedelta(days=29 - i)).isoformat(),
                  "label": str((today - timedelta(days=29 - i)).day),
                  "on": 2500 + (i * 1217) % 9400} for i in range(30)]
-    series7 = [{**v, "label": "MTWTFSS"[(today - timedelta(days=6 - i)).weekday()]}
+    series7 = [{**v, "label": DAY_NAMES[(today - timedelta(days=6 - i)).weekday()]}
                for i, v in enumerate(series30[-7:])]
     return {"since": "2026-09-01", "today": {"on": 5580, "avg_bri": 68},
             "week": {"on": 46100, "ons": 12},
