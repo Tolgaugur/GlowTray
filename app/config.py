@@ -60,7 +60,6 @@ DEFAULTS = {
         },
     ],
     "screen": {"monitor": "", "follow_bri": True, "min_bri": 5, "max_bri": 100},
-    "flux": {"enabled": False, "dim": True, "min_bri": 30, "max_bri": 100},
     "stats": {"watts": 9, "price": 0},
     "timer_action": "off",
     "first_run": True,
@@ -75,6 +74,20 @@ def _merge(base, override):
         else:
             out[k] = v
     return out
+
+
+def drop_removed(data):
+    """Remove the settings of features that no longer exist (the screen color temperature sync, removed after 1.4.0):
+    its settings key and the automation rules whose action was to switch it. Returns the cleaned data."""
+    data = dict(data)
+    data.pop("flux", None)
+    rules = data.get("rules")
+    if isinstance(rules, list):
+        kept = [r for r in rules if not (isinstance(r, dict) and (r.get("action") or {}).get("type") == "flux")]
+        if len(kept) != len(rules):
+            log.info("removed %d rule(s) for a feature that no longer exists", len(rules) - len(kept))
+        data["rules"] = kept
+    return data
 
 
 def migration_sources(app_dir=None, portable_dir=None, legacy_dir=None):
@@ -132,7 +145,7 @@ class Config:
                 os.replace(CONFIG_PATH, CONFIG_PATH + ".corrupt")
             except OSError:
                 pass
-        self.data = _merge(DEFAULTS, data)
+        self.data = _merge(DEFAULTS, drop_removed(data))
         self.save()
 
     def get(self):

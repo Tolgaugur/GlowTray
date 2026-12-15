@@ -188,7 +188,7 @@ Automations
 Create rules from a trigger, optional conditions and an action. Triggers include time of day, sunrise and sunset, locking or unlocking the PC, idle and back, sleep and resume, startup and shutdown, and a program starting or exiting. Actions include scenes, colors, a slow sunrise-style fade, effects, blinking and Windows notifications.
 
 Effects
-Candle, fireplace, breathe, color loop and party. Match screen lets a color light follow the dominant color of a display you choose. It looks at a tiny, downscaled image in memory and never saves or sends screen contents. f.lux sync makes the light follow the color temperature f.lux applies to your screen.
+Candle, fireplace, breathe, color loop and party. Match screen lets a color light follow the dominant color of a display you choose. It looks at a tiny, downscaled image in memory and never saves or sends screen contents.
 
 Usage statistics
 See how long the light was on per day and per hour, and an energy and cost estimate based on the wattage you enter.
@@ -265,7 +265,7 @@ HOW TO TEST WITH A HUE LIGHT
 2. In Glowtray, open Settings → Device → Search, click Pair next to the light (Windows shows its pairing prompt), then Use.
 3. The Light tab then controls power, brightness, white tone and color (depending on the model), and the tray icon takes the light's color.
 
-PRIVACY: Settings, usage statistics and a technical log are stored only in the app's LocalState folder. Optional features read the screen (Match screen effect, in memory only), the display gamma ramp (f.lux sync), running process names (program-based automation rules) and the idle time. None of this leaves the PC. Privacy policy: https://github.com/Tolgaugur/GlowTray/blob/main/PRIVACY.md
+PRIVACY: Settings, usage statistics and a technical log are stored only in the app's LocalState folder. Optional features read the screen (Match screen effect, in memory only), running process names (program-based automation rules) and the idle time. None of this leaves the PC. Privacy policy: https://github.com/Tolgaugur/GlowTray/blob/main/PRIVACY.md
 
 The app does not require administrator rights and does not change system settings. Start with Windows uses the package StartupTask, which is disabled until the user turns it on.
 ```
@@ -275,7 +275,7 @@ The app does not require administrator rights and does not change system setting
 Paste for `runFullTrust`:
 
 ```text
-Glowtray is a packaged Win32 desktop application (Python, packaged with PyInstaller) and runs as a full-trust, medium-integrity process, which requires runFullTrust. It uses Win32 APIs that are not available in an AppContainer: a notification area (system tray) icon and menu, global hotkeys (RegisterHotKey), session and power notifications (lock, unlock, sleep, resume, shutdown) for automation rules, display capture for the optional Match screen effect, and reading the display gamma ramp for the optional f.lux sync. It runs as the signed-in user, never requests elevation, writes only to its own package data folder, and makes no network connections. Start with Windows uses the declared StartupTask, disabled by default.
+Glowtray is a packaged Win32 desktop application (Python, packaged with PyInstaller) and runs as a full-trust, medium-integrity process, which requires runFullTrust. It uses Win32 APIs that are not available in an AppContainer: a notification area (system tray) icon and menu, global hotkeys (RegisterHotKey), session and power notifications (lock, unlock, sleep, resume, shutdown) for automation rules, display capture for the optional Match screen effect. It runs as the signed-in user, never requests elevation, writes only to its own package data folder, and makes no network connections. Start with Windows uses the declared StartupTask, disabled by default.
 ```
 
 Before pasting, check that the hardware pairing steps above still match the current app and the Hue app; they depend

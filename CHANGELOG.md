@@ -9,6 +9,11 @@ All notable changes to this project are documented here. The format is based on
 
 - Settings shows that Glowtray is independent and not affiliated with Signify, Philips or f.lux.
 
+### Removed
+
+- The screen color temperature sync and its automation action. Its settings, and automation rules that only
+  switched it, are removed from the settings file on the next start.
+
 ## [1.4.0] - 2026-12-15
 
 ### Added

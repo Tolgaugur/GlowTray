@@ -186,12 +186,8 @@ input[type=number]{width:72px}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .disabled-box{opacity:.4;pointer-events:none}
 
-/* f.lux / screen */
-.mode-title{display:flex;align-items:center;gap:8px}
-.mode-title .mi{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--input);font-size:15px;flex:none}
-.kpill{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:700;color:#1a1a1a;margin-left:4px;vertical-align:1px}
+/* match screen options */
 .subopts{margin-top:8px;padding-top:4px;border-top:1px solid var(--card-b)}
-.subopts .lbl{font-size:12px;color:var(--muted);padding-top:6px}
 
 /* stats */
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
@@ -258,13 +254,6 @@ input[type=number]{width:72px}
           <div class="wheel-wrap" id="wheelWrap"><canvas id="wheel" width="380" height="380"></canvas><div class="knob" id="knob"></div></div>
           <div class="swatches" id="swatches"></div>
         </div>
-      </div>
-      <div class="card" id="fluxCard">
-        <div class="field" style="padding:0">
-          <div class="mode-title"><div class="mi">🌙</div><div><label>f.lux sync</label><span class="hint" id="fluxHint">–</span></div></div>
-          <label class="switch"><input type="checkbox" id="fluxOn"><span></span></label>
-        </div>
-        <div id="fluxOpts" class="subopts" hidden></div>
       </div>
       <div class="card">
         <div class="row-head"><span>Scenes</span><button class="link" id="sceneEditBtn">Edit</button></div>
@@ -358,7 +347,7 @@ const el = (tag, props = {}, ...kids) => {
   return e;
 };
 const api = () => window.pywebview.api;
-let S = {}, CFG = null, TIMER = null, SUN = {}, INFO = {}, ACTIVITY = [], FLUX = {}, STATS = null, statsRange = 7;
+let S = {}, CFG = null, TIMER = null, SUN = {}, INFO = {}, ACTIVITY = [], STATS = null, statsRange = 7;
 let dragging = { bri: false, ct: false, wheel: false };
 let uiMode = "ct";
 
@@ -460,7 +449,6 @@ function renderState() {
   document.querySelectorAll(".sw").forEach(s => s.classList.toggle("sel", st.mode === "xy" && s.dataset.c === st.rgb));
   document.querySelectorAll("#ctChips .chip").forEach(c => c.classList.toggle("active", st.mode === "ct" && +c.dataset.k === st.ct));
   renderEffects();
-  if (CFG) renderFlux();
 }
 function setRange(r, v) {
   r.value = v;
@@ -541,47 +529,6 @@ wheel.addEventListener("pointerup", () => { dragging.wheel = false; });
 const SWATCHES = ["#ff2d2d", "#ff7a1a", "#ffc21a", "#43d64a", "#16d6c2", "#1e7bff", "#5b4cff", "#b24cff", "#ff3d8b", "#ffffff"];
 SWATCHES.forEach(c => $("#swatches").append(el("div", { class: "sw", "data-c": c, style: `background:${c}`, title: c,
   onclick: () => { S.rgb = c; S.mode = "xy"; S.on = true; renderState(); api().color(c); } })));
-
-/* ---------- f.lux ---------- */
-function renderFlux() {
-  const f = FLUX || {}, c = CFG.flux || {};
-  $("#fluxOn").checked = !!c.enabled;
-  const hint = $("#fluxHint"); hint.innerHTML = "";
-  if (!f.running) hint.append(f.running === false ? "f.lux is not running" : "Checking…");
-  else {
-    const k = f.kelvin;
-    hint.append("f.lux now", el("span", { class: "kpill", style: `background:${kelvinToRgb(k || 6500)}` }, `${k}K`));
-    if (c.enabled) {
-      if (f.paused) hint.append(" · paused ", el("button", { class: "link", onclick: () => { api().flux_resume(); FLUX.paused = false; renderFlux(); toast("f.lux sync resumed"); } }, "Resume"));
-      else if (!S.on) hint.append(" · light is off");
-      else hint.append(f.target_bri ? ` → light ${f.target_bri}%` : " → light follows");
-    }
-  }
-}
-function renderFluxOpts() {
-  const c = CFG.flux || {}, box = $("#fluxOpts");
-  box.hidden = !c.enabled;
-  if (!c.enabled) return;
-  box.innerHTML = "";
-  const save = patch => api().settings({ flux: patch }).then(r => { CFG = r.config; renderFlux(); });
-  const range = (key, label) => {
-    const out = el("b", { class: "muted", style: "min-width:40px;text-align:right" }, `${c[key]}%`);
-    const r = el("input", { type: "range", min: 1, max: 100, value: c[key] });
-    setRange(r, c[key]);
-    r.oninput = () => { out.textContent = `${r.value}%`; setRange(r, r.value); };
-    r.onchange = () => save({ [key]: +r.value });
-    return [el("div", { class: "lbl" }, label), el("div", { style: "display:flex;gap:10px;align-items:center" }, r, out)];
-  };
-  box.append(field("Dim brightness too", el("label", { class: "switch" }, el("input", { type: "checkbox", checked: c.dim !== false,
-    onchange: e => save({ dim: e.target.checked }).then(renderFluxOpts) }), el("span")), "The light dims as f.lux gets warmer"));
-  if (c.dim !== false) box.append(...range("max_bri", "Daytime (6500K) brightness"), ...range("min_bri", "Brightness at the warmest tone (1900K)"));
-  box.append(el("div", { class: "small muted", style: "padding-top:6px" }, "Changing the light by hand pauses sync; it resumes on its own when f.lux next changes, when you turn the light off and on, or with “Resume”."));
-}
-$("#fluxOn").onchange = async e => {
-  const r = await api().settings({ flux: { enabled: e.target.checked } });
-  CFG = r.config; FLUX.paused = false; renderFlux(); renderFluxOpts();
-  toast(e.target.checked ? "The light will follow f.lux" : "f.lux sync turned off");
-};
 
 /* ---------- stats ---------- */
 async function loadStats() { STATS = await api().stats(); renderStats(); }
@@ -767,7 +714,6 @@ const ACTIONS = {
   on: "Turn light on", off: "Turn light off", toggle: "Toggle", scene: "Apply scene", brightness: "Set brightness",
   temperature: "Set white tone", color: "Set color", fade: "Slow fade (sunrise, dimming)", effect: "Start effect",
   stop_effect: "Stop effect / fade", blink: "Blink (alert)", notify: "Show Windows notification",
-  flux: "Turn f.lux sync on / off",
 };
 const TRIG_DEFAULTS = {
   time: { time: "07:30", days: [0, 1, 2, 3, 4, 5, 6] }, sun: { event: "sunset", offset: 0, days: [0, 1, 2, 3, 4, 5, 6] },
@@ -781,7 +727,6 @@ const ACT_DEFAULTS = {
   scene: () => ({ scene: CFG.scenes[0]?.id }), brightness: () => ({ pct: 50 }), temperature: () => ({ kelvin: 2700 }),
   color: () => ({ color: "#ff7a2f" }), fade: () => ({ to: 100, minutes: 15, from_low: true, kelvin: 4000 }),
   effect: () => ({ effect: "candle" }), blink: () => ({ times: 3 }), notify: () => ({ text: "Glowtray automation ran" }),
-  flux: () => ({ on: true }),
 };
 
 function daysText(d) {
@@ -816,7 +761,6 @@ function actText(a) {
     case "fade": return `Fade to ${a.to}% over ${a.minutes} min`;
     case "effect": return "Effect: " + (EFFECTS.find(e => e[0] === a.effect)?.[1] || a.effect);
     case "blink": return `Blink ${a.times}×`;
-    case "flux": return "f.lux sync " + (a.on ? "on" : "off");
     default: return ACTIONS[a.type] || a.type;
   }
 }
@@ -956,7 +900,6 @@ function actFields(a) {
     }
     case "effect": return [field("Effect", selectOf(Object.fromEntries(EFFECTS), a.effect, v => a.effect = v))];
     case "blink": return [field("Times", num(a, "times", 1, 20))];
-    case "flux": return [field("State", selectOf({ true: "On (light follows f.lux)", false: "Off" }, a.on, v => a.on = v === "true"))];
     case "notify": return [el("input", { type: "text", class: "w100", value: a.text || "", oninput: e => a.text = e.target.value, style: "margin:6px 0" })];
     default: return [];
   }
@@ -1176,8 +1119,6 @@ window.hue = {
   onState(st) { S = st; renderState(); },
   onTimer(t) { TIMER = t; renderTimer(); },
   onActivity(a) { ACTIVITY = a; renderActivity(); },
-  onFlux(f) { FLUX = f; renderFlux(); },
-  onConfig(c) { CFG = c; renderFlux(); renderFluxOpts(); },
   onShow() { const p = $("#panel"); p.classList.remove("enter"); void p.offsetWidth; p.classList.add("enter"); requestAnimationFrame(moveInd);
     if ($("#tab-stats").classList.contains("active")) loadStats(); },
   onHide() { if (sceneEditing) { sceneEditing = false; $("#sceneEditBtn").textContent = "Edit"; renderScenes(); } },
@@ -1191,12 +1132,12 @@ document.addEventListener("contextmenu", e => { if (!["INPUT"].includes(e.target
 
 async function init() {
   const d = await api().init();
-  CFG = d.config; S = d.state; TIMER = d.timer; SUN = d.sun; ACTIVITY = d.activity || []; FLUX = d.flux || {};
+  CFG = d.config; S = d.state; TIMER = d.timer; SUN = d.sun; ACTIVITY = d.activity || [];
   INFO = { version: d.version, autostart: d.autostart, systemDark: d.systemDark, hotkeyErrors: d.hotkeyErrors, frozen: d.frozen,
     taskbarIcon: d.taskbarIcon };
   $("#pinBtn").classList.toggle("on", !!d.pinned);
   applyTheme();
-  renderState(); renderScenes(); renderTimer(); renderRules(); renderSettings(); renderFlux(); renderFluxOpts();
+  renderState(); renderScenes(); renderTimer(); renderRules(); renderSettings();
   requestAnimationFrame(moveInd);
   if (!CFG.device.address) { setTab("settings"); toast("Pick your bulb: Device → Search"); }
 }

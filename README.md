@@ -56,8 +56,7 @@ doing: lock the screen and the light goes off, come back and it turns on, and at
     shutdown, a program starting or exiting
   - Conditions: time range, weekdays, dark outside, light on/off, a program running, PC locked, idle time
   - Actions: on/off, scene, brightness, white tone, color, slow fade (sunrise alarm), effect, blink, Windows
-    notification, f.lux sync on/off
-- **f.lux sync:** the bulb follows the color temperature f.lux applies to your screen
+    notification
 - **Global hotkeys:** toggle the light, open the panel, and raise or lower brightness
 - **Usage stats:** time on per day, hour-of-day heatmap, and an energy use and cost *estimate* based on the wattage
   you enter (not a measurement)
@@ -197,7 +196,6 @@ for the tray icon.
 | `app/light.py` | Bluetooth connection, write queue, fades and effects |
 | `app/automation.py` | Rule engine and sleep timer |
 | `app/sysevents.py` | Lock, sleep and shutdown events and global hotkeys (Win32) |
-| `app/fluxsync.py` | Reads f.lux's gamma ramp and mirrors it on the bulb |
 | `app/screen.py` | Screen capture for the *match screen* effect |
 | `app/stats.py` | Usage statistics |
 | `app/appmodel.py` | What differs when Glowtray runs from its MSIX package (data folder, start with Windows) |
