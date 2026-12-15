@@ -78,6 +78,7 @@ main::-webkit-scrollbar{width:6px} main::-webkit-scrollbar-thumb{background:var(
 .banner{margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.3);
   display:flex;gap:10px;align-items:center;font-size:12px}
 .banner[hidden]{display:none}
+#taskbarField[hidden]{display:none}
 .banner div{flex:1}
 
 /* sliders */
@@ -324,6 +325,8 @@ input[type=number]{width:72px}
       <div class="card">
         <div class="field"><div><label>Start with Windows</label><span class="hint">Starts quietly in the tray at login</span></div>
           <label class="switch"><input type="checkbox" id="autostart"><span></span></label></div>
+        <div class="field" id="taskbarField" hidden><div><label>Show icon on the taskbar</label><span class="hint">Changes the Windows taskbar setting for this icon</span></div>
+          <label class="switch"><input type="checkbox" id="taskbarIcon"><span></span></label></div>
         <div class="field"><label>Theme</label>
           <select id="theme"><option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option></select></div>
       </div>
@@ -410,6 +413,7 @@ function setTab(name) {
   $("#main").scrollTop = 0;
   if (name === "auto") closeEditor();
   if (name === "stats") loadStats();
+  if (name === "settings") refreshTaskbarIcon();
 }
 function moveInd() {
   const b = $("#tabs button.active"), ind = $("#tabs .ind");
@@ -1094,6 +1098,8 @@ function renderSettings() {
   if (document.activeElement !== $("#lon")) $("#lon").value = CFG.location.lon ?? "";
   $("#sunInfo").textContent = hasLocation() ? `☀ ${SUN.sunrise || "–"}   🌙 ${SUN.sunset || "–"}` : "Not set: sunrise / sunset rules are paused";
   $("#autostart").checked = !!INFO.autostart;
+  $("#taskbarField").hidden = INFO.taskbarIcon == null;  // Windows 10, running from source, or icon not shown yet
+  $("#taskbarIcon").checked = !!INFO.taskbarIcon;
   $("#theme").value = CFG.theme;
   $("#version").textContent = "v" + (INFO.version || "");
 }
@@ -1109,6 +1115,17 @@ $("#sName").onchange = e => saveSettings({ device: { name: e.target.value.trim()
 document.querySelectorAll("#connSeg button").forEach(b => b.onclick = () => saveSettings({ connection: { mode: b.dataset.v } }));
 $("#idleSec").onchange = e => saveSettings({ connection: { idle_seconds: clamp(+e.target.value || 20, 3, 600) } });
 $("#autostart").onchange = e => saveSettings({ autostart: e.target.checked }, e.target.checked ? "Will start with Windows" : "Autostart turned off");
+// Windows registers the icon a moment after start-up, and the user can change it in Windows Settings: read it again
+async function refreshTaskbarIcon() {
+  if (!api().taskbar_icon_state) return;
+  const on = await api().taskbar_icon_state();
+  if (on !== INFO.taskbarIcon) { INFO.taskbarIcon = on; renderSettings(); }
+}
+$("#taskbarIcon").onchange = async e => {
+  const r = await api().taskbar_icon(e.target.checked);
+  INFO.taskbarIcon = r.on; renderSettings();
+  toast(!r.ok ? "Windows hasn't registered the icon yet. Try again in a moment" : r.on ? "Icon shown on the taskbar" : "Icon moved to the ^ menu");
+};
 $("#theme").onchange = e => saveSettings({ theme: e.target.value });
 async function updateSun() { SUN = await api().sun(CFG.location.lat, CFG.location.lon); renderSettings(); }
 $("#city").onchange = async e => {
@@ -1174,7 +1191,8 @@ document.addEventListener("contextmenu", e => { if (!["INPUT"].includes(e.target
 async function init() {
   const d = await api().init();
   CFG = d.config; S = d.state; TIMER = d.timer; SUN = d.sun; ACTIVITY = d.activity || []; FLUX = d.flux || {};
-  INFO = { version: d.version, autostart: d.autostart, systemDark: d.systemDark, hotkeyErrors: d.hotkeyErrors, frozen: d.frozen };
+  INFO = { version: d.version, autostart: d.autostart, systemDark: d.systemDark, hotkeyErrors: d.hotkeyErrors, frozen: d.frozen,
+    taskbarIcon: d.taskbarIcon };
   $("#pinBtn").classList.toggle("on", !!d.pinned);
   applyTheme();
   renderState(); renderScenes(); renderTimer(); renderRules(); renderSettings(); renderFlux(); renderFluxOpts();

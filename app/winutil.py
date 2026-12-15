@@ -1,4 +1,4 @@
-"""Win32 helpers: panel placement, focus, autostart, pinning the tray icon."""
+"""Win32 helpers: panel placement, focus, autostart, the tray icon's taskbar setting."""
 import ctypes
 import ctypes.wintypes as wt
 import logging
@@ -190,30 +190,60 @@ def set_autostart(enabled):
         return False
 
 
-def promote_tray_icon():
-    """Windows 11: show the icon on the taskbar instead of in the hidden (^) overflow menu."""
+NOTIFY_ICON_SETTINGS = r"Control Panel\NotifyIconSettings"
+
+
+def _tray_icon_entry():
+    """Name of Windows 11's NotifyIconSettings entry for this exe, or None (not frozen, Windows 10, not shown yet)."""
+    if not getattr(sys, "frozen", False):
+        return None  # from source the entry would be python(w).exe's, shared with other scripts
     target = os.path.normcase(os.path.abspath(sys.executable))
-    base = r"Control Panel\NotifyIconSettings"
     try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, base) as root:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, NOTIFY_ICON_SETTINGS) as root:
             i = 0
             while True:
                 try:
                     sub = winreg.EnumKey(root, i)
                 except OSError:
-                    break
+                    return None
                 i += 1
                 try:
-                    with winreg.OpenKey(root, sub, 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as k:
+                    with winreg.OpenKey(root, sub) as k:
                         path = winreg.QueryValueEx(k, "ExecutablePath")[0]
-                        if os.path.normcase(os.path.abspath(os.path.expandvars(path))) == target:
-                            winreg.SetValueEx(k, "IsPromoted", 0, winreg.REG_DWORD, 1)
-                            return True
                 except OSError:
                     continue
+                if os.path.normcase(os.path.abspath(os.path.expandvars(path))) == target:
+                    return sub
     except OSError:
-        pass
-    return False
+        return None
+
+
+def get_tray_icon_promoted():
+    """Windows 11: True if the icon is shown on the taskbar, False if it is in the hidden (^) overflow menu, None if
+    Windows has no such setting for this exe. Only read, never changed, unless the user asks for it in Settings."""
+    sub = _tray_icon_entry()
+    if sub is None:
+        return None
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, NOTIFY_ICON_SETTINGS + "\\" + sub) as k:
+            return bool(winreg.QueryValueEx(k, "IsPromoted")[0])
+    except OSError:
+        return False  # Windows hasn't stored a choice yet: the icon starts in the overflow menu
+
+
+def set_tray_icon_promoted(on):
+    """The user's choice in Settings → Show icon on the taskbar. It is the same switch as Windows Settings →
+    Personalization → Taskbar → Other system tray icons. Returns False if Windows has no entry for this exe yet."""
+    sub = _tray_icon_entry()
+    if sub is None:
+        return False
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, NOTIFY_ICON_SETTINGS + "\\" + sub, 0, winreg.KEY_SET_VALUE) as k:
+            winreg.SetValueEx(k, "IsPromoted", 0, winreg.REG_DWORD, 1 if on else 0)
+        return True
+    except OSError:
+        log.exception("tray icon setting")
+        return False
 
 
 # ---------- single instance ----------

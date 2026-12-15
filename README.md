@@ -44,7 +44,8 @@ doing: lock the screen and the light goes off, come back and it turns on, and at
 - **Light controls:** on/off, brightness, color temperature (2200–6500 K where supported), a color wheel and swatches
 - **Scenes:** built-in presets, plus saving the current light as a new scene; also available from the tray menu
 - **Sleep timer:** turn off, toggle, or fade out slowly after a set time
-- Dark and light themes, optional start with Windows, and a tray icon that shows the light's current color
+- Dark and light themes, optional start with Windows, and a tray icon that shows the light's current color (on
+  Windows 11, *Settings → Show icon on the taskbar* keeps it out of the ^ menu)
 
 ## Advanced features
 

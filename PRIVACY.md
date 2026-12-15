@@ -32,16 +32,19 @@ history or cached pages for Glowtray between sessions.
 
 ## Changes to Windows settings
 
-Glowtray only changes the following, all under your own user account (`HKEY_CURRENT_USER`):
+Glowtray changes only the following, all under your own user account (`HKEY_CURRENT_USER`). Apart from removing
+the autostart entry of its earlier name, it changes them only when you switch the matching option in *Settings*:
 
 - **Start with Windows** (off by default): turning it on adds a `Glowtray` value under
   `Software\Microsoft\Windows\CurrentVersion\Run`; turning it off removes it. At start-up Glowtray also removes the
   `HueKontrol` value left by its earlier name.
-- **Tray icon visibility** (Windows 11, packaged exe only): the first time it runs, Glowtray sets `IsPromoted` for its
-  own entry under `Control Panel\NotifyIconSettings`, so its icon appears on the taskbar instead of in the hidden
-  overflow menu. You can change this later in *Windows Settings → Personalization → Taskbar*.
+- **Show icon on the taskbar** (Windows 11, packaged exe only; off unless you turn it on): sets `IsPromoted` for
+  Glowtray's own entry under `Control Panel\NotifyIconSettings`, the same switch as *Windows Settings →
+  Personalization → Taskbar → Other system tray icons*. Turning it off sets it back to the overflow (^) menu.
+  Glowtray only reads this setting otherwise, so a change you make in Windows Settings is kept.
 
-It reads, but never changes, your Windows light/dark theme setting.
+It reads, but never changes, your Windows light/dark theme setting. Glowtray 1.2.1 and earlier turned on *Show icon
+on the taskbar* by themselves the first time they ran; later versions leave it to you.
 
 ## What Glowtray accesses on your PC
 

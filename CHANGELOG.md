@@ -13,6 +13,9 @@ All notable changes to this project are documented here. The format is based on
 - A `CI` workflow that tests and builds every pull request without publishing anything.
 
 ### Changed
+- Glowtray no longer moves its tray icon onto the Windows 11 taskbar by itself on first start. That changed a
+  Windows setting without asking; it is now the *Show icon on the taskbar* switch in *Settings* (off unless you turn
+  it on), and the first-start notice says where to find the icon and the switch.
 - Release builds install every package, including indirect dependencies and setuptools, from
   `requirements-lock.txt` at fixed versions with hash checking, and the workflows' actions are pinned to commit SHAs.
 - Release tags must point at a commit on `main`; the release build also runs the tests.
