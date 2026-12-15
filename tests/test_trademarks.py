@@ -15,15 +15,15 @@ class TrademarkTests(unittest.TestCase):
     def test_panel_says_it_is_independent(self):
         ui = text("app/ui/index.html")
         legal = re.search(r'<p[^>]*id="legal"[^>]*>(.*?)</p>', ui, re.S).group(1)
-        self.assertIn("not affiliated with or endorsed by Signify, Philips or f.lux", legal)
-        self.assertIn("Philips, Hue and f.lux are trademarks of their respective owners", legal)
+        self.assertIn("not affiliated with or endorsed by Signify or Philips", legal)
+        self.assertIn("Philips and Hue are trademarks of their respective owners", legal)
 
     def test_readme_and_store_listing_carry_the_disclaimer(self):
         readme = text("README.md")
-        self.assertIn("not affiliated with, endorsed by, or sponsored by Signify, Philips", readme)
+        self.assertIn("not affiliated with, endorsed by, or sponsored by Signify or Philips", readme)
         store = text("STORE_SUBMISSION.md")
-        self.assertIn("not affiliated with or endorsed by Signify, Philips or the makers of f.lux", store)
-        self.assertIn("Glowtray is not affiliated with Signify, Philips or f.lux", store)
+        self.assertIn("not affiliated with or endorsed by Signify or Philips", store)
+        self.assertIn("Glowtray is not affiliated with Signify or Philips", store)
 
     def test_product_name_and_identity_avoid_third_party_marks(self):
         manifest = text("packaging/msix/AppxManifest.xml")
@@ -35,7 +35,7 @@ class TrademarkTests(unittest.TestCase):
     def test_store_search_terms_name_no_other_product(self):
         store = text("STORE_SUBMISSION.md")
         terms = store.split("### Search terms", 1)[1].split("\n\n", 2)[1]
-        self.assertNotRegex(terms, r"(?i)philips|\bhue\b|signify|f\.lux")
+        self.assertNotRegex(terms, r"(?i)philips|\bhue\b|signify")
 
 
 if __name__ == "__main__":

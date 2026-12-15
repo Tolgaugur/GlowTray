@@ -7,7 +7,7 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
-- Settings shows that Glowtray is independent and not affiliated with Signify, Philips or f.lux.
+- Settings shows that Glowtray is independent and not affiliated with Signify or Philips.
 
 ### Removed
 
