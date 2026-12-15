@@ -43,6 +43,10 @@ typing_extensions==4.16.0 \
     --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
 winrt-runtime==4.2.1 \
     --hash=sha256:85ba6203ac77d553af16d2f1b49291c68455d0f82368398062773dc32dcebceb
+winrt-Windows.ApplicationModel==4!10.0.28000.3231 \
+    --hash=sha256:e09683a4130eab7f3f53fe91cc398c9f946623206fa15451dff86a4d3a0ed0a0
+winrt-Windows.ApplicationModel.Activation==4!10.0.28000.3231 \
+    --hash=sha256:d60388705ffd37c984c9cbf831e535150bd01e901b7dec575a1c14a0fc8cf95a
 winrt-Windows.Devices.Bluetooth==4!10.0.28000.3231 \
     --hash=sha256:3903dd91d28b4ff4de68096d9ed32731eb03a653adb6dfef3e174459fcc0b65d
 winrt-Windows.Devices.Bluetooth.Advertisement==4!10.0.28000.3231 \

@@ -4,3 +4,6 @@ pythonnet==3.2.1
 pystray==0.19.5
 Pillow==13.0.0
 psutil==7.2.2
+# Package identity APIs for the Microsoft Store (MSIX) build: StartupTask and launch activation
+winrt-Windows.ApplicationModel==4!10.0.28000.3231
+winrt-Windows.ApplicationModel.Activation==4!10.0.28000.3231

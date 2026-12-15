@@ -1,13 +1,20 @@
-"""Settings, stored in %APPDATA%\\Glowtray\\config.json."""
+"""Settings, stored in config.json in the data folder: %APPDATA%\\Glowtray for the portable exe, the package's
+LocalState folder for the Microsoft Store (MSIX) version (see appmodel.data_dir)."""
 import copy
 import json
+import logging
 import os
 import shutil
 import threading
 import uuid
 
+import appmodel
+
+log = logging.getLogger("glowtray.config")
+
 _APPDATA = os.environ.get("APPDATA", os.path.expanduser("~"))
-APP_DIR = os.path.join(_APPDATA, "Glowtray")
+APP_DIR = appmodel.data_dir()
+PORTABLE_DIR = appmodel.portable_data_dir()
 LEGACY_DIR = os.path.join(_APPDATA, "HueKontrol")  # settings folder used before the rename
 CONFIG_PATH = os.path.join(APP_DIR, "config.json")
 LOG_PATH = os.path.join(APP_DIR, "glowtray.log")
@@ -70,19 +77,39 @@ def _merge(base, override):
     return out
 
 
-def _migrate_legacy():
-    """Carry over settings and stats from the pre-rename folder on first start."""
-    # The log file may already have created APP_DIR, so check for the config file itself
-    if os.path.exists(CONFIG_PATH) or not os.path.isdir(LEGACY_DIR):
-        return
-    os.makedirs(APP_DIR, exist_ok=True)
-    for name in ("config.json", "stats.json"):
-        src = os.path.join(LEGACY_DIR, name)
-        if os.path.isfile(src):
+def migration_sources(app_dir=None, portable_dir=None, legacy_dir=None):
+    """Folders to copy settings from when app_dir has no config.json yet, most recent first.
+
+    The Store version starts from the portable exe's settings, if there are any; both start from the pre-rename
+    (HueKontrol) folder. Files are only copied, never moved or deleted, so the portable exe keeps working as before."""
+    app_dir = os.path.normcase(os.path.abspath(app_dir or APP_DIR))
+    out = []
+    for d in (portable_dir or PORTABLE_DIR, legacy_dir or LEGACY_DIR):
+        if os.path.normcase(os.path.abspath(d)) != app_dir and d not in out:
+            out.append(d)
+    return out
+
+
+def _migrate_legacy(app_dir=None, sources=None):
+    """Carry over settings and stats on first start: from the portable exe's folder (Store version only) or from the
+    pre-rename folder. Returns the folder they were copied from, or None."""
+    app_dir = app_dir or APP_DIR
+    # The log file may already have created app_dir, so check for the config file itself
+    if os.path.exists(os.path.join(app_dir, "config.json")):
+        return None
+    for src_dir in (migration_sources(app_dir) if sources is None else sources):
+        names = [n for n in ("config.json", "stats.json") if os.path.isfile(os.path.join(src_dir, n))]
+        if not names:
+            continue
+        os.makedirs(app_dir, exist_ok=True)
+        for name in names:
             try:
-                shutil.copy2(src, os.path.join(APP_DIR, name))
+                shutil.copy2(os.path.join(src_dir, name), os.path.join(app_dir, name))
             except OSError:
-                pass
+                log.exception("could not copy %s", name)
+        log.info("copied %s from %s", " and ".join(names), src_dir)
+        return src_dir
+    return None
 
 
 class Config:

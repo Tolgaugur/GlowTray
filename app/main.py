@@ -13,10 +13,11 @@ import psutil
 import pystray
 import webview
 
+import appmodel
 import trayicon
 import winutil
 from automation import Automation
-from config import LOG_PATH, Config, new_id
+from config import APP_DIR, LOG_PATH, Config, new_id
 from fluxsync import FluxSync
 from light import Light
 from screen import ScreenSync, list_monitors
@@ -283,7 +284,10 @@ class App:
         self.window.events.before_show += self._before_show
         self.window.events.closing += self._on_closing
         self.window.events.loaded += lambda: self._loaded.set()
-        webview.start(self._started, private_mode=True)
+        # The Store version gives WebView2 a folder in its own LocalState: a temporary folder would land in the
+        # redirected part of AppData. Private mode still keeps no cookies, history or cache between sessions.
+        storage = os.path.join(APP_DIR, "WebView2") if appmodel.is_packaged() else None
+        webview.start(self._started, private_mode=True, storage_path=storage)
 
     def _before_show(self):
         self.hwnd = winutil.hwnd_of(self.window)
@@ -308,8 +312,7 @@ class App:
         threading.Thread(target=self._push_loop, name="push", daemon=True).start()
         self._start_tray()
 
-        if getattr(sys, "frozen", False):
-            winutil.set_autostart(cfg["autostart"])
+        winutil.sync_autostart(cfg["autostart"])
         if cfg["connection"]["mode"] == "keep":
             self.light.connect()
 
@@ -318,8 +321,13 @@ class App:
             self.auto.emit("startup")
             if cfg.get("first_run"):
                 # Glowtray doesn't move its icon out of the overflow menu by itself; Settings has a switch for that
+                if appmodel.is_packaged():  # the taskbar switch is Windows' own setting here (see winutil)
+                    hint = ("In Settings you can start it with Windows. To keep its icon on the taskbar, use Windows "
+                            "Settings → Personalization → Taskbar → Other system tray icons.")
+                else:
+                    hint = "In Settings you can start it with Windows and keep its icon on the taskbar."
                 self.notify(f"{APP_NAME} is running in the system tray. If you don't see the bulb, click ^ next to the "
-                            "clock. In Settings you can start it with Windows and keep its icon on the taskbar.")
+                            f"clock. {hint}")
                 self.cfg.set("first_run", False)
         threading.Thread(target=later, daemon=True).start()
 
@@ -520,6 +528,7 @@ class App:
             "autostart": winutil.get_autostart(),
             "taskbarIcon": winutil.get_tray_icon_promoted(),
             "frozen": bool(getattr(sys, "frozen", False)),
+            "packaged": appmodel.is_packaged(),
             "systemDark": winutil.system_dark_mode(),
             "hotkeyErrors": self.sysevents.hotkey_errors,
             "activity": list(self.activity),
@@ -591,8 +600,10 @@ class App:
     def apply_settings(self, patch):
         old = self.cfg.get()
         new = self.cfg.update(patch)
+        note = None
         if "autostart" in patch:
-            winutil.set_autostart(bool(patch["autostart"]))
+            if not winutil.set_autostart(bool(patch["autostart"])):
+                note = winutil.autostart_blocked()
         if "hotkeys" in patch:
             self.sysevents.set_hotkeys(new["hotkeys"])
             time.sleep(0.3)
@@ -605,7 +616,8 @@ class App:
                 self.flux.resume()
             else:
                 self.flux.poke()
-        return {"config": new, "hotkeyErrors": self.sysevents.hotkey_errors, "autostart": winutil.get_autostart()}
+        return {"config": new, "hotkeyErrors": self.sysevents.hotkey_errors, "autostart": winutil.get_autostart(),
+                "autostartNote": note}
 
     def set_taskbar_icon(self, on):
         """Only on the user's request from Settings; Glowtray never changes this setting on its own."""
@@ -661,14 +673,20 @@ def main():
     setup_logging()
     # A simple panel does not need GPU acceleration; WebView2 uses ~100 MB less memory without it
     os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--disable-gpu --disable-gpu-compositing")
+    # The portable exe's Run entry passes --tray; the Store version's startup task can't pass arguments, so the app
+    # asks Windows how it was launched
+    start_hidden = "--tray" in sys.argv or appmodel.launched_by_startup_task()
+    # The portable exe and the Store version share this lock, so only one of them runs at a time: both would want the
+    # same bulb connection and the same hotkeys
     if not winutil.single_instance():
         # Already running: open the panel of the existing instance
-        if "--tray" not in sys.argv:
+        if not start_hidden:
             winutil.signal_existing()
         log.info("second instance, exiting")
         return
-    log.info("starting v%s", VERSION)
-    App(start_hidden="--tray" in sys.argv).run()
+    family = appmodel.package_family_name()
+    log.info("starting v%s (%s)", VERSION, f"package {family}" if family else "portable")
+    App(start_hidden=start_hidden).run()
 
 
 if __name__ == "__main__":
