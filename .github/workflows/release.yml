@@ -25,8 +25,32 @@ jobs:
           python -m pip install --upgrade setuptools
           pip install -r requirements-dev.txt
 
+      # The tag, the version the app reports and the exe's version resource all come from VERSION in app/main.py
+      - name: Check the version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $version = python tools/version_info.py
+          if ($env:TAG -ne "v$version") {
+            Write-Error "Tag $env:TAG does not match VERSION $version in app/main.py"
+            exit 1
+          }
+
       - name: Build
         run: pyinstaller glowtray.spec
+
+      - name: Check the exe metadata
+        shell: pwsh
+        run: |
+          $version = python tools/version_info.py
+          $info = (Get-Item dist/Glowtray.exe).VersionInfo
+          $info | Format-List ProductName, ProductVersion, FileVersion, OriginalFilename
+          if ($info.ProductName -ne 'Glowtray' -or $info.ProductVersion -ne $version -or $info.FileVersion -ne $version) {
+            Write-Error "Glowtray.exe metadata does not match Glowtray $version"
+            exit 1
+          }
 
       - name: Collect third-party licenses
         run: python tools/third_party_licenses.py
@@ -45,6 +69,8 @@ jobs:
           ```powershell
           (Get-FileHash .\Glowtray.exe -Algorithm SHA256).Hash -eq 'HASH'
           ```
+
+          [Code signing policy](https://github.com/Tolgaugur/GlowTray/blob/main/CODE_SIGNING_POLICY.md) | [Privacy policy](https://github.com/Tolgaugur/GlowTray/blob/main/PRIVACY.md)
           '@
           [IO.File]::WriteAllText("dist/release-notes.md", $notes.Replace("HASH", $hash) + "`n")
           Get-Content dist/Glowtray.exe.sha256

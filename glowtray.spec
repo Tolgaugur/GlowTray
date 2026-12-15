@@ -2,9 +2,14 @@
 # Build with:  pyinstaller glowtray.spec
 # Paths are relative to this file, so the build works from any checkout location.
 import os
+import sys
 
 ROOT = os.path.abspath(SPECPATH)
 APP = os.path.join(ROOT, "app")
+
+# ProductName, FileVersion and ProductVersion come from VERSION in app/main.py
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import version_info  # noqa: E402
 
 a = Analysis(
     [os.path.join(APP, "main.py")],
@@ -41,4 +46,5 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     icon=[os.path.join(APP, "icon.ico")],
+    version=version_info.build(),
 )

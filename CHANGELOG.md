@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- `Glowtray.exe` now carries Windows version information (product name, file and product version) taken from the
+  app's version number, and the release build stops if the tag, the app version or the exe metadata disagree.
+- A [privacy policy](PRIVACY.md) and a [code signing policy](CODE_SIGNING_POLICY.md), linked from the README and the
+  release notes. Releases are still unsigned.
+
 ### Security
 - Update Pillow to 13.0.0, which fixes the 43 Pillow advisories GitHub reports for 12.3.0. Glowtray only draws its
   tray icon with Pillow and never opens image files, so none of them could be triggered from the app, but the
