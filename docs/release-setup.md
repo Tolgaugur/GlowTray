@@ -1,30 +1,24 @@
-# Release and code signing setup
+# Release setup
 
-What has to be configured by hand (outside this repository) before Glowtray releases can be signed through the
-SignPath Foundation, and how a release then works. The rules themselves are in
-[CODE_SIGNING_POLICY.md](../CODE_SIGNING_POLICY.md). Glowtray is **not** signed and the SignPath application has **not**
-been approved; nothing here changes that.
+How Glowtray releases are built and published, and what has to be configured by hand outside this repository.
+Releases are not code-signed.
 
 ## How the workflows fit together
 
 | Workflow | Runs on | Publishes |
 |---|---|---|
-| [`ci.yml`](../.github/workflows/ci.yml) | every pull request and push to `main` | nothing: installs the locked dependencies, runs the tests, builds the exe and checks its version metadata |
+| [`ci.yml`](../.github/workflows/ci.yml) | every pull request and push to `main` | nothing: installs the locked dependencies, runs the tests, builds the exe and checks its version metadata and bundled licenses |
 | [`release.yml`](../.github/workflows/release.yml) | a pushed `v*` tag (or a manual run, which publishes nothing) | the GitHub release, then WinGet |
 | [`winget.yml`](../.github/workflows/winget.yml) | called by `release.yml` after a stable release, or by hand for an existing release | a pull request at `microsoft/winget-pkgs` |
 
-`release.yml` runs four jobs:
+`release.yml` runs three jobs:
 
 1. **build**: checks that the tag points at a commit on `main` and equals `v` + `VERSION` in `app/main.py`, installs
    `requirements-lock.txt` with `--require-hashes`, runs the tests, builds `Glowtray.exe`, checks its version
-   metadata and uploads it as the `Glowtray-unsigned` artifact.
-2. **sign**: only for stable tags (no hyphen) and only once the `SIGNPATH_ORGANIZATION_ID` variable is set. It
-   submits the artifact to SignPath and waits up to about 5 h 50 min for an approver; then it checks the Authenticode
-   signature. Until SignPath is set up this job is skipped and releases stay unsigned, as they are today.
-3. **release**: takes the signed exe if signing ran, otherwise the unsigned one, and only then computes the SHA-256,
-   writes `Glowtray.exe.sha256` and the release notes, and publishes. Signing changes the file, so the published hash
-   is always that of the published file. A rejected or failed signing request stops the release.
-4. **winget**: stable releases only.
+   metadata and the licenses of everything bundled into it, and uploads it as the `Glowtray-exe` artifact.
+2. **release**: computes the SHA-256, writes `Glowtray.exe.sha256` and the release notes, and publishes. It is the
+   only job with write access to the repository.
+3. **winget**: stable releases only.
 
 All third-party actions are pinned to full commit SHAs. To update one, look up the commit of the new release tag
 (`gh api repos/<owner>/<repo>/git/ref/tags/<tag>`, and for an annotated tag, its `object.sha`), replace the SHA and
@@ -61,79 +55,38 @@ Known limits:
 
 **Account**
 
-- [ ] Two-factor authentication is on for every account that can push to the repository or approve signing requests
-      (*Settings → Password and authentication*). SignPath requires MFA for the whole team.
+- [ ] Two-factor authentication is on for every account that can push to the repository
+      (*Settings → Password and authentication*).
 
 **Repository rulesets** (*Settings → Rules → Rulesets*)
 
-- [ ] Ruleset for the default branch (`main`): require a pull request before merging (0 required approvals is fine
-      while there is one maintainer), require the `build` status check from `CI`, block force pushes, restrict
-      deletions. Avoid bypass actors if possible: SignPath's source-control policies can check that the ruleset
-      applied, and whether it could be bypassed.
-- [ ] Tag ruleset for `refs/tags/v*`: restrict updates and deletions, block force pushes, so a published release tag
-      can't be moved to other code. Optionally restrict creation to the maintainers.
+- [x] `main`: require a pull request before merging (0 required approvals while there is one maintainer), require
+      the `build` status check from `CI`, block force pushes, restrict deletions, no bypass actors.
+- [x] `release tags` (`refs/tags/v*`): restrict updates and deletions, block force pushes, so a release tag can't be
+      moved to other code. A tag that was pushed but never released (like `v1.3.0`) can't be reused either; release
+      the next version instead.
 
 **Actions** (*Settings → Actions → General*)
 
 - [x] *Workflow permissions*: **Read repository contents and packages permissions**. The workflows ask for write
       access only where they need it (the release job).
 - [x] Turn off *Allow GitHub Actions to create and approve pull requests*.
-- [ ] *Actions permissions*: allow only the actions the workflows use (`actions/*`, `softprops/action-gh-release`,
-      `signpath/github-action-submit-signing-request`) and turn on *Require actions to be pinned to a full-length
-      commit SHA*.
-- [ ] *Fork pull request workflows*: require approval for first-time contributors.
+- [x] *Actions permissions*: allow GitHub's own actions and `softprops/action-gh-release` only, and require actions
+      to be pinned to a full-length commit SHA. Remove `signpath/github-action-submit-signing-request` from the
+      allowed list; no workflow uses it any more.
+- [x] *Fork pull request workflows*: require approval for all external contributors.
 
 **Billing**
 
-- [ ] Actions billing works again. The v1.2.1 tag build on 2026-11-17 never started ("account is locked due to a
-      billing issue"), which is why the 1.2.1 exe was uploaded by hand and will not be signed. Check under
-      *Settings → Billing and licensing* that no payment problem or budget limit can block jobs again, and that the
-      `CI` workflow runs on the open pull request. SignPath only signs files built by a workflow run.
+- [x] Actions billing works again. The v1.2.1 tag build on 2026-11-17 never started ("account is locked due to a
+      billing issue"), which is why the 1.2.1 exe was uploaded by hand. Keep an eye on *Settings → Billing and
+      licensing* so that no payment problem or budget limit blocks a release build.
 
 **Secrets and variables** (*Settings → Secrets and variables → Actions*)
 
 | Name | Kind | Value |
 |---|---|---|
 | `WINGET_TOKEN` | secret | A **classic** token with the `public_repo` scope (see below) |
-| `SIGNPATH_API_TOKEN` | secret | API token of the SignPath CI user (after approval) |
-| `SIGNPATH_ORGANIZATION_ID` | variable | SignPath organization ID. Setting it turns the sign job on. |
-| `SIGNPATH_PROJECT_SLUG` | variable | e.g. `Glowtray` |
-| `SIGNPATH_SIGNING_POLICY_SLUG` | variable | e.g. `release-signing` |
-
-## SignPath: after the application is accepted
-
-1. Apply at <https://signpath.org/apply> once this preparation is on `main` and CI is green. The project has to be
-   released in the form that will be signed, so `Glowtray.exe` from GitHub Releases is what they will look at.
-2. In SignPath, turn on MFA for every team member.
-3. Add the predefined trusted build system **GitHub.com** to the organization and link it to the Glowtray project.
-   Installing the SignPath GitHub App is only needed if you want SignPath to evaluate the repository's rulesets.
-4. Artifact configuration: the workflow uploads a ZIP artifact with `Glowtray.exe` at its root. SignPath's terms
-   require the product name and product version attributes to be set and enforced with file metadata restrictions.
-   Starting point (check the attribute syntax against the
-   [artifact configuration reference](https://docs.signpath.io/artifact-configuration/reference) before saving it):
-
-   ```xml
-   <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
-     <zip-file>
-       <pe-file path="Glowtray.exe" product-name="Glowtray">
-         <authenticode-sign />
-       </pe-file>
-     </zip-file>
-   </artifact-configuration>
-   ```
-
-   Add a `product-version` restriction as SignPath recommends for your setup: the exe's ProductVersion is the release
-   version (e.g. `1.2.2`), so a fixed value would have to be updated for every release.
-5. Signing policy (e.g. `release-signing`): approvers = the people listed as Approvers in the code signing policy;
-   every request needs manual approval. Pipeline policies: require GitHub-hosted runners, and consider disallowing
-   reruns.
-6. Create a CI user with submitter rights for the policy, create its API token, and store the secret and variables
-   listed above.
-7. Release a stable version. When the `sign` job starts waiting, open the signing request in SignPath, go through
-   the checklist in the code signing policy, and approve or reject it. Approve within the job's time limit (360 minutes)
-   or the release fails and you have to run it again.
-8. Only after the first signed release: update the status table in `CODE_SIGNING_POLICY.md`, the README section
-   *Code signing policy* and the website. The release notes of signed releases already carry the SignPath attribution.
 
 ## WinGet
 
@@ -158,13 +111,12 @@ is merged.
       request; later versions inherit it.
 - [ ] Give `WINGET_TOKEN` an expiry date you will notice; an expired token makes the `winget` job fail after the
       GitHub release is already published (rerun `winget.yml` by hand with the tag).
-- [ ] After a signed release, WinGet's hash comes from the signed file, which the release job publishes; nothing to
-      change.
 
-## System changes audit (SignPath: "announce system changes")
+## System changes audit
 
-SignPath's terms say software must not modify the user's system configuration without proper warnings. Everything
-Glowtray writes outside its own `%APPDATA%\Glowtray` folder is under `HKEY_CURRENT_USER`:
+Software should not change the user's system configuration without asking; certification programs and the Microsoft
+Store check for this. Everything Glowtray writes outside its own `%APPDATA%\Glowtray` folder is under
+`HKEY_CURRENT_USER`:
 
 | Change | When | Assessment |
 |---|---|---|
@@ -172,14 +124,14 @@ Glowtray writes outside its own `%APPDATA%\Glowtray` folder is under `HKEY_CURRE
 | Deletes `...\Run\HueKontrol` | Every start-up | Removes the autostart entry of Glowtray's own earlier name. Cleanup of its own value; disclosed in PRIVACY.md. Low risk. |
 | `Control Panel\NotifyIconSettings\<id>\IsPromoted` | Only when the user switches *Settings → Show icon on the taskbar* (Windows 11, packaged exe); otherwise only read | Opt-in, labelled as a Windows taskbar setting, and reversible from the same switch or from Windows Settings: compliant. Up to 1.2.1 Glowtray set it to 1 automatically on first start without asking; that is what the switch replaces. |
 
-Uninstalling: Glowtray is portable and has no installer. PRIVACY.md and the README's install section tell users to turn off *Start with
-Windows* before deleting the exe or running `winget uninstall`, which otherwise leaves a `Run` entry pointing at a
-missing file.
+Uninstalling: Glowtray is portable and has no installer. PRIVACY.md and the README's install section tell users to
+turn off *Start with Windows* before deleting the exe or running `winget uninstall`, which otherwise leaves a `Run`
+entry pointing at a missing file.
 
-## Microsoft Store (later)
+## Microsoft Store
 
 - The Store needs a privacy policy URL: use PRIVACY.md.
-- A single portable exe is not accepted as a Win32 submission. It needs an MSIX package (which the Store signs
-  itself, so SignPath is not involved) or an installer with silent install. Either way the autostart entry and the
+- A single portable exe is not accepted as a Win32 submission. It needs an MSIX package, which the Store signs
+  itself, or an installer with silent install. Either way the autostart entry and the
   taskbar change above need another look, because MSIX apps use a `StartupTask` instead of the `Run` key.
 - Reserve the name *Glowtray* in Partner Center and complete the age rating.

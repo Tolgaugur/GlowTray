@@ -1,8 +1,8 @@
 """Windows version resource for Glowtray.exe, built from the single VERSION constant in app/main.py.
 
 glowtray.spec passes the result to PyInstaller, so the exe's ProductName, FileVersion and ProductVersion always match
-the version the app reports in Settings and the release tag (v<VERSION>). SignPath's artifact configuration checks
-ProductName and ProductVersion, so they must not drift.
+the version the app reports in Settings and the release tag (v<VERSION>). Windows shows them under Properties →
+Details, and store packaging and signing tools read them, so they must not drift.
 """
 import ast
 import os
