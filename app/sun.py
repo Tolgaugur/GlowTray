@@ -1,4 +1,9 @@
-"""Sunrise / sunset calculation (NOAA 'Almanac for Computers' method)."""
+"""Sunrise / sunset calculation.
+
+Implements the algorithm from "Almanac for Computers, 1990", published by the Nautical Almanac Office, United States
+Naval Observatory, in the transcription at https://edwilliams.org/sunrise_sunset_algorithm.htm; the constants below
+are the ones given there. (Earlier versions of this file attributed the method to NOAA, which was wrong.)
+"""
 import math
 from datetime import date, datetime, timedelta, timezone
 

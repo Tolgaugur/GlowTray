@@ -13,10 +13,20 @@ The MSIX build (tools/msix.py) runs the same spec with --onedir in its own work 
 package from that folder:
 
     python tools/third_party_licenses.py --build build/msix/pyinstaller/work/glowtray --out build/msix/layout/...
+
+glowtray.spec also writes the file during the build and bundles it into the exe, so the exe carries the notices on
+its own (WinGet installs nothing else). It runs this script in a separate process with --paths, the files of its
+Analysis: inside PyInstaller, setuptools has put its vendored packages on sys.path, and they would be listed as
+packages of their own. --check-exe compares that copy with the file written after the build, so the two can never
+differ.
+
+Every generated file also contains tools/licenses/source-notices.md: notices for code from other projects in Glowtray's
+own source, which no installed package accounts for. Edit that file, never the generated one.
 """
 import argparse
 import ast
 import importlib.metadata as md
+import json
 import os
 import re
 import sys
@@ -28,6 +38,9 @@ LICENSE_FILE = re.compile(r"(^|/)(LICEN[CS]E|COPYING)[^/]*$", re.I)
 
 # Packages whose wheels ship no license file; the text comes from their source repositories
 FALLBACK = {"proxy-tools": "proxy_tools.txt", "winrt-": "winrt.txt"}
+# Third-party notices for Glowtray's own source code, maintained by hand
+SOURCE_NOTICES = os.path.join(ROOT, "tools", "licenses", "source-notices.md")
+EMBEDDED_NAME = "THIRD_PARTY_LICENSES.md"  # where glowtray.spec puts the file inside the exe
 # Fills in missing package metadata, or corrects it where it disagrees with the license in the source repository
 LICENSE_NAME = {
     "proxy-tools": "BSD",
@@ -49,6 +62,9 @@ The exe is built with [PyInstaller](https://pyinstaller.org/). Its bootloader an
 GPL 2.0 with an exception that places no obligations on the programs it packages, and the run-time hooks it adds are
 under the Apache License 2.0; the full terms are included below. PyInstaller also bundles parts of **setuptools**,
 including packages that setuptools vendors; their licenses are included in the setuptools section.
+
+Glowtray.exe contains a copy of this file; Settings → Licenses in the app opens it. Glowtray's own source code also
+contains a little code from other projects; see *Code from other projects in Glowtray's own source* below.
 """
 
 
@@ -73,21 +89,25 @@ def bundled_files(build=BUILD):
     return [p for p in paths if os.path.isabs(p)]
 
 
-def collect(build=BUILD):
-    """Installed distributions that own a file in the exe, keyed by normalized name."""
+def collect(build=BUILD, paths=None):
+    """Installed distributions that own a file in the exe, keyed by normalized name. The files are read from the build
+    folder's TOC files, or given as paths (glowtray.spec passes those of its Analysis)."""
     owner = {}
     for dist in md.distributions():
         for f in dist.files or []:
             owner[os.path.normcase(os.path.abspath(f.locate()))] = dist
     python_dir = os.path.normcase(os.path.abspath(sys.base_prefix)) + os.sep  # covered by the Python license
     own_dir = os.path.normcase(ROOT) + os.sep  # Glowtray's code, and PyInstaller's loader compiled into build/
+    # PyInstaller's own output (base_library.zip of the standard library, the compiled loader), wherever --workpath is
+    work_dir = os.path.normcase(os.path.abspath(build)) + os.sep
     found, unknown = {}, set()
-    for path in bundled_files(build):
+    paths = bundled_files(build) if paths is None else [p for p in paths if isinstance(p, str) and os.path.isabs(p)]
+    for path in paths:
         path = os.path.normcase(os.path.abspath(path))
         dist = owner.get(path)
         if dist is not None:
             found[norm(dist.metadata["Name"])] = dist
-        elif not path.startswith((python_dir, own_dir)):
+        elif not path.startswith((python_dir, own_dir, work_dir)):
             unknown.add(path)
     if unknown:
         sys.exit("These bundled files belong to no installed package, so their license is unknown:\n  "
@@ -136,12 +156,13 @@ def homepage(dist):
     return meta.get("Home-page") or next(iter(urls.values()), "")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--build", default=BUILD, help="PyInstaller work folder (default: %(default)s)")
-    parser.add_argument("--out", default=OUT, help="file to write (default: %(default)s)")
-    args = parser.parse_args()
-    dists = collect(args.build)
+def source_notices():
+    with open(SOURCE_NOTICES, encoding="utf-8") as f:
+        return f.read().strip()
+
+
+def render(dists):
+    """The text of THIRD_PARTY_LICENSES.md for these distributions."""
     # All winrt-* packages come from one project with one license, so list them together
     winrt = sorted(k for k in dists if k.startswith("winrt-"))
     rows, sections = [], []
@@ -162,9 +183,52 @@ def main():
             sections.insert(0, f"## Python {py}\n\n```text\n{f.read().strip()}\n```\n")
 
     table = "| Component | Version | License | Project |\n|---|---|---|---|\n" + "\n".join(rows)
-    with open(args.out, "w", encoding="utf-8", newline="\n") as f:
-        f.write(HEADER + "\n" + table + "\n\n" + "\n".join(sections))
-    print(f"Wrote {args.out} ({len(rows)} components)")
+    return HEADER + "\n" + table + "\n\n" + source_notices() + "\n\n" + "\n".join(sections)
+
+
+def write(text, out):
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
+def embedded_copy(exe):
+    """The THIRD_PARTY_LICENSES.md that glowtray.spec bundled: next to the exe in _internal (--onedir), else inside
+    the one-file exe. None if there is none."""
+    beside = os.path.join(os.path.dirname(exe), "_internal", EMBEDDED_NAME)
+    if os.path.isfile(beside):
+        with open(beside, encoding="utf-8", newline="") as f:
+            return f.read()
+    from PyInstaller.archive.readers import CArchiveReader
+    try:
+        return CArchiveReader(exe).extract(EMBEDDED_NAME).decode("utf-8")
+    except KeyError:
+        return None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--build", default=BUILD, help="PyInstaller work folder (default: %(default)s)")
+    parser.add_argument("--out", default=OUT, help="file to write (default: %(default)s)")
+    parser.add_argument("--paths", metavar="JSON", help="read the bundled files from this JSON list instead of the "
+                                                        "build folder (glowtray.spec uses this)")
+    parser.add_argument("--check-exe", metavar="EXE",
+                        help="also fail unless the copy bundled in this exe is the same as the file written")
+    args = parser.parse_args()
+    if args.paths:
+        with open(args.paths, encoding="utf-8") as f:
+            dists = collect(args.build, paths=json.load(f))
+    else:
+        dists = collect(args.build)
+    text = render(dists)
+    write(text, args.out)
+    print(f"Wrote {args.out} ({len(dists)} packages)")
+    if args.check_exe:
+        embedded = embedded_copy(args.check_exe)
+        if embedded is None:
+            sys.exit(f"{args.check_exe} contains no {EMBEDDED_NAME}; build it with glowtray.spec")
+        if embedded != text:
+            sys.exit(f"The {EMBEDDED_NAME} inside {args.check_exe} differs from {args.out}")
+        print(f"{args.check_exe} carries the same notices")
 
 
 if __name__ == "__main__":

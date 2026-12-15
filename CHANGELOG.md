@@ -5,6 +5,25 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- *Settings → Licenses* opens the third-party licenses and notices. `Glowtray.exe` now contains a copy, so the exe that
+  WinGet installs on its own carries them too; CI, the release build and the MSIX build fail if that copy differs from
+  the published `THIRD_PARTY_LICENSES.md`.
+- [docs/provenance.md](docs/provenance.md): a source-code provenance audit, and `THIRD_PARTY_LICENSES.md` now lists
+  the code from other projects in Glowtray's own source, with the MIT notices of rgbxy (RGB/xy conversion) and
+  hue-ble-ctl (Bluetooth protocol reference).
+
+### Changed
+- White tones are shown on screen (tray icon, scene swatches) and matched by f.lux sync with a new black-body color
+  calculation, written from published formulas, in place of code whose license could not be established. Colors
+  change slightly (up to about 8 of 255 steps per channel between 2200 and 6500 K, more below 2000 K), and f.lux
+  sync may pick a temperature up to about 150 K different. The color wheel's HSV conversion was rewritten the same way and looks the same.
+- The sunrise and sunset calculation is credited to its actual source, the U.S. Naval Observatory's *Almanac for
+  Computers*, instead of NOAA.
+
+### Removed
+- An unused Bluetooth characteristic constant.
+
 ## [1.4.0] - 2026-12-15
 
 ### Added
