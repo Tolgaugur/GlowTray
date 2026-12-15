@@ -36,11 +36,12 @@ AMBER = msix_assets.ICON_COLOR
 DOC_MAC = "00:00:5E:00:53:2A"  # from the range RFC 7042 reserves for documentation; never a real device
 FONTS = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
 
-# name: (file, tab, headline, caption); captions are the ones suggested in STORE_SUBMISSION.md
+# name: (file, tab, headline, caption). The captions follow STORE_SUBMISSION.md but leave out "Hue": the Hue terms
+# keep Philips, Hue and Signify names out of graphics, so third-party names stay in the listing's plain text
 SHOTS = {
     "light": ("glowtray-screenshot-01-light-controls-1920x1080.png", "light",
               "Your light, one click away",
-              "Brightness, white tone and color for your Hue Bluetooth light, right from the system tray."),
+              "Brightness, white tone and color for your Bluetooth light, right from the system tray."),
     "auto": ("glowtray-screenshot-02-automation-1920x1080.png", "auto",
              "Automations that follow your PC",
              "Rules that react to your PC: lock, idle, sleep, programs, time of day and sunset."),
@@ -317,7 +318,7 @@ def poster_art():
     d = ImageDraw.Draw(img)
     d.text((360, 760), "Glowtray", font=font("seguisb.ttf", 96), fill=(245, 245, 247), anchor="mm")
     y = 852
-    for line in ("Your Hue Bluetooth light,", "right from the system tray"):
+    for line in ("Your light, right from", "the system tray"):
         d.text((360, y), line, font=font("segoeui.ttf", 34), fill=(176, 176, 184), anchor="mm")
         y += 46
     return img.convert("RGB")
@@ -330,7 +331,7 @@ def box_art():
     bulb_glow(img, (540, 390), 400)
     d = ImageDraw.Draw(img)
     d.text((540, 760), "Glowtray", font=font("seguisb.ttf", 120), fill=(245, 245, 247), anchor="mm")
-    d.text((540, 862), "Your Hue Bluetooth light, right from the system tray", font=font("segoeui.ttf", 36),
+    d.text((540, 862), "Your light, right from the system tray", font=font("segoeui.ttf", 36),
            fill=(176, 176, 184), anchor="mm")
     return img.convert("RGB")
 

@@ -46,6 +46,14 @@ class StoreListingTests(unittest.TestCase):
                 self.assertEqual(im.size, size, name)
                 self.assertEqual(im.format, "PNG")
 
+    def test_images_carry_no_third_party_names(self):
+        # Philips, Hue and Signify are named only in the listing's plain text, never drawn into the images
+        src = (ROOT / "tools" / "store_listing.py").read_text(encoding="utf-8")
+        drawn = [t for _, _, h, c in listing.SHOTS.values() for t in (h, c)] + re.findall(r'd\.text\([^"]*"([^"]+)"', src)
+        drawn += re.findall(r'for line in \(([^)]*)\)', src)
+        for t in drawn:
+            self.assertNotRegex(t, r"(?i)philips|\bhue\b|signify", t)
+
     def test_tile_icon_matches_the_msix_artifact(self):
         import msix_assets
         self.assertEqual(listing.tile_icon().tobytes(), msix_assets.compose(300, 300, 0.8, plate=True).tobytes())
