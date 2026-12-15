@@ -98,7 +98,7 @@ build; `--allow-prerelease` packages a pre-release `VERSION` as `x.y.z.0` for lo
 
 | Capability | Kind | Why Glowtray needs it |
 |---|---|---|
-| `runFullTrust` | restricted | Required for every packaged Win32 desktop app. Glowtray is a Python/PyInstaller tray app that uses Win32 APIs (notification area icon, global hotkeys via `RegisterHotKey`, session and power notifications, display capture for the opt-in *Match screen* effect, reading the display gamma ramp for the opt-in f.lux sync) that are not available to AppContainer apps. It runs at medium integrity as the signed-in user and never asks for administrator rights. |
+| `runFullTrust` | restricted | Required for every packaged Win32 desktop app. Glowtray is a Python/PyInstaller tray app that uses Win32 APIs (notification area icon, global hotkeys via `RegisterHotKey`, session and power notifications, display capture for the opt-in *Match screen* effect) that are not available to AppContainer apps. It runs at medium integrity as the signed-in user and never asks for administrator rights. |
 | `bluetooth` | device | Discover, pair with and control Philips Hue Bluetooth LE lights (`Windows.Devices.Bluetooth`, GATT). This is the app's core function. |
 | `radios` | device | The Bluetooth library (bleak) reads the Bluetooth radio's state (`Windows.Devices.Radios`) before scanning, to report "Bluetooth is off" instead of a generic failure. Glowtray never switches radios on or off. |
 
@@ -143,7 +143,7 @@ Why:
 
 Unchanged in both versions: Bluetooth LE (bleak/WinRT), the tray icon and its notifications (Shell_NotifyIcon),
 global hotkeys (`RegisterHotKey`), lock/unlock/sleep/resume/shutdown events (hidden window + WTS notifications),
-screen capture for *Match screen* (GDI, in memory only), the gamma ramp for f.lux sync, process names for automation
+screen capture for *Match screen* (GDI, in memory only), process names for automation
 rules (psutil), idle time, and the panel (pywebview + WebView2, loaded from a string, no network). None of these
 needs a manifest declaration for a full-trust app. If a hardware test shows that one of them behaves differently in
 the package, it is listed under *Remaining risks* rather than removed.
@@ -238,7 +238,7 @@ Run with the portable exe closed (*Settings → Quit app*), on Windows 10 and Wi
 | 6 | Disable it in Task Manager, then switch it on in Glowtray | Toast points to Windows Settings → Apps → Startup; switch stays off |
 | 7 | Taskbar switch | Not shown in Settings |
 | 8 | Bulb: scan, pair, connect, reconnect after sleep, all controls, effects | Same as portable *(needs a Hue Bluetooth bulb)* |
-| 9 | Hotkeys, lock/unlock and sleep/resume rules, *Match screen*, f.lux sync, process rules, notifications | Same as portable |
+| 9 | Hotkeys, lock/unlock and sleep/resume rules, *Match screen*, process rules, notifications | Same as portable |
 | 10 | Start the portable exe while the Store version runs (and the other way round) | The running one's panel opens; no second instance |
 | 11 | Install a higher version over it | Settings and stats kept |
 | 12 | Uninstall | App, startup task and LocalState gone; `%APPDATA%\Glowtray` untouched |
