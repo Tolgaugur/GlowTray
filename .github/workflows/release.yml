@@ -2,11 +2,8 @@ name: Build release
 
 # Push a tag like v1.2.0 to build Glowtray.exe and attach it to a GitHub release.
 #
-# build    builds the exe from the tagged commit, which must be on main, and uploads it unsigned
-# sign     sends it to SignPath and waits for a person to approve the signing request (stable tags only, and only
-#          once the SignPath variables are set; see docs/release-setup.md). Skipped until then.
-# release  computes the SHA-256 of the exe that is actually published (the signed one, when signing ran) and
-#          publishes the GitHub release
+# build    builds the exe from the tagged commit, which must be on main, and uploads it as an artifact
+# release  computes the SHA-256 of the exe and publishes the GitHub release; it is the only job that can write
 # winget   opens the winget-pkgs pull request for stable releases
 #
 # Third-party actions are pinned to full commit SHAs; the comment after each one names the release it points to.
@@ -21,8 +18,6 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    outputs:
-      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -72,12 +67,10 @@ jobs:
       - name: Collect third-party licenses
         run: python tools/third_party_licenses.py
 
-      # SignPath signs Glowtray.exe at the root of this artifact; see the artifact configuration in docs/release-setup.md
-      - name: Upload the unsigned exe
-        id: upload
+      - name: Upload the exe
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Glowtray-unsigned
+          name: Glowtray-exe
           path: dist/Glowtray.exe
           if-no-files-found: error
 
@@ -87,57 +80,15 @@ jobs:
           path: THIRD_PARTY_LICENSES.md
           if-no-files-found: error
 
-  sign:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-') && vars.SIGNPATH_ORGANIZATION_ID != ''
-    runs-on: windows-latest
-    timeout-minutes: 360 # the request waits here until an approver approves or rejects it in SignPath
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - name: Submit the signing request and wait for approval
-        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
-          github-artifact-id: ${{ needs.build.outputs.artifact-id }}
-          wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 21000
-          output-artifact-directory: signed
-
-      - name: Check the signature
-        shell: pwsh
-        run: |
-          $sig = Get-AuthenticodeSignature signed/Glowtray.exe
-          $sig | Format-List Status, StatusMessage
-          $sig.SignerCertificate | Format-List Subject, Issuer, NotAfter, Thumbprint
-          if ($sig.Status -ne 'Valid') {
-            Write-Error "signed/Glowtray.exe does not have a valid signature: $($sig.StatusMessage)"
-            exit 1
-          }
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: Glowtray-signed
-          path: signed/Glowtray.exe
-          if-no-files-found: error
-
   release:
-    needs: [build, sign]
-    # Runs after signing, or right after the build when signing was skipped; never after a failed or rejected signing
-    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped') }}
+    needs: build
     runs-on: windows-latest
     permissions:
       contents: write
-    env:
-      SIGNED: ${{ needs.sign.result == 'success' }}
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: ${{ needs.sign.result == 'success' && 'Glowtray-signed' || 'Glowtray-unsigned' }}
+          name: Glowtray-exe
           path: dist
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -145,18 +96,12 @@ jobs:
           name: third-party-licenses
           path: .
 
-      # The hash is computed here, after signing, because signing changes the file. Glowtray.exe.sha256 uses the
-      # `sha256sum` format; the release notes show the hash and how to check it
+      # Glowtray.exe.sha256 uses the `sha256sum` format; the release notes show the hash and how to check it
       - name: Checksum
         shell: pwsh
         run: |
           $hash = (Get-FileHash dist/Glowtray.exe -Algorithm SHA256).Hash.ToLower()
           [IO.File]::WriteAllText("dist/Glowtray.exe.sha256", "$hash  Glowtray.exe`n")
-          if ($env:SIGNED -eq 'true') {
-            $signing = 'Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).'
-          } else {
-            $signing = '`Glowtray.exe` is not code-signed, so Windows SmartScreen may warn before it runs.'
-          }
           $notes = @'
           **SHA-256** of `Glowtray.exe`: `@@HASH@@`
 
@@ -166,11 +111,11 @@ jobs:
           (Get-FileHash .\Glowtray.exe -Algorithm SHA256).Hash -eq '@@HASH@@'
           ```
 
-          @@SIGNING@@
+          `Glowtray.exe` is not code-signed, so Windows SmartScreen may warn before it runs.
 
-          [Code signing policy](https://github.com/Tolgaugur/GlowTray/blob/main/CODE_SIGNING_POLICY.md) | [Privacy policy](https://github.com/Tolgaugur/GlowTray/blob/main/PRIVACY.md)
+          [Privacy policy](https://github.com/Tolgaugur/GlowTray/blob/main/PRIVACY.md)
           '@
-          [IO.File]::WriteAllText("dist/release-notes.md", $notes.Replace("@@HASH@@", $hash).Replace("@@SIGNING@@", $signing) + "`n")
+          [IO.File]::WriteAllText("dist/release-notes.md", $notes.Replace("@@HASH@@", $hash) + "`n")
           Get-Content dist/Glowtray.exe.sha256
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -197,8 +142,7 @@ jobs:
   # A release made with GITHUB_TOKEN doesn't trigger other workflows, so winget is a job here
   winget:
     needs: release
-    # A skipped sign job would otherwise skip this job too, even though release succeeded
-    if: ${{ !cancelled() && needs.release.result == 'success' && startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-') }}
+    if: startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-')
     permissions:
       contents: read
     uses: ./.github/workflows/winget.yml

@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Removed
+- The code signing policy and the release workflow's SignPath signing step, which was never turned on. Releases stay
+  unsigned, as before; the privacy policy stays.
+
 ## [1.3.1] - 2026-12-15
 
 1.3.0 was tagged but never released: its release build stopped because the exe would have contained files of unknown
@@ -22,7 +26,7 @@ origin. 1.3.1 contains everything listed under 1.3.0, plus:
 ### Added
 - `Glowtray.exe` now carries Windows version information (product name, file and product version) taken from the
   app's version number, and the release build stops if the tag, the app version or the exe metadata disagree.
-- A [privacy policy](PRIVACY.md) and a [code signing policy](CODE_SIGNING_POLICY.md), linked from the README and the
+- A [privacy policy](PRIVACY.md) and a code signing policy, linked from the README and the
   release notes. Releases are still unsigned.
 - A `CI` workflow that tests and builds every pull request without publishing anything.
 

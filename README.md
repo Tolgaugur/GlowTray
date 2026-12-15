@@ -15,8 +15,7 @@ No Hue Bridge needed (or supported). Not affiliated with Signify or Philips.</p>
   <a href="#requirements">Requirements</a> ·
   <a href="#supported-lights">Supported lights</a> ·
   <a href="#match-screen">Match screen</a> ·
-  <a href="PRIVACY.md">Privacy policy</a> ·
-  <a href="CODE_SIGNING_POLICY.md">Code signing policy</a>
+  <a href="PRIVACY.md">Privacy policy</a>
 </p>
 
 <p align="center">
@@ -135,16 +134,9 @@ after the GitHub release.
    `%LOCALAPPDATA%\Programs\Glowtray\`.
 2. Optionally, check that the download is intact: each release lists the SHA-256 hash of `Glowtray.exe` and a
    PowerShell command that compares it with your file.
-3. Run it. Windows SmartScreen may warn you because the executable is not code-signed (see the
-   [code signing policy](#code-signing-policy)). Click *More info → Run anyway*. You can also
-   [build it yourself](#building-the-exe) from source.
+3. Run it. Windows SmartScreen may warn you because the executable is not code-signed. Click
+   *More info → Run anyway*. You can also [build it yourself](#building-the-exe) from source.
 4. A bulb icon appears in the system tray. Click it to open the panel.
-
-### Code signing policy
-
-Glowtray releases are not code-signed yet. The project is preparing an application to the SignPath Foundation
-open-source code signing program; it has not been accepted. The [code signing policy](CODE_SIGNING_POLICY.md) lists
-the team roles, how releases are built and approved, and will say from which version releases are signed.
 
 ### Connecting your bulb
 
