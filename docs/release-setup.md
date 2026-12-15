@@ -1,7 +1,7 @@
 # Release setup
 
 How Glowtray releases are built and published, and what has to be configured by hand outside this repository.
-Releases are not code-signed.
+The exe is not code-signed; the Microsoft Store package is signed by Microsoft ([CODE_SIGNING.md](../CODE_SIGNING.md)).
 
 ## How the workflows fit together
 
@@ -10,6 +10,11 @@ Releases are not code-signed.
 | [`ci.yml`](../.github/workflows/ci.yml) | every pull request and push to `main` | nothing: installs the locked dependencies, runs the tests, builds the exe and checks its version metadata and bundled licenses |
 | [`release.yml`](../.github/workflows/release.yml) | a pushed `v*` tag (or a manual run, which publishes nothing) | the GitHub release, then WinGet |
 | [`winget.yml`](../.github/workflows/winget.yml) | called by `release.yml` after a stable release, or by hand for an existing release | a pull request at `microsoft/winget-pkgs` |
+| [`msix.yml`](../.github/workflows/msix.yml) | every pull request, push to `main` and `v*` tag, or by hand | nothing: builds and checks the unsigned MSIX package and keeps it as an artifact (90 days for tags), which is submitted to the Store by hand ([STORE_SUBMISSION.md](../STORE_SUBMISSION.md)) |
+
+`release.yml` and `msix.yml` both start from the same tag and do not depend on each other, so a failed MSIX build
+never blocks the GitHub release or WinGet, and a Store submission can happen later or not at all. Both check that the
+tag is on `main` and matches `VERSION`.
 
 `release.yml` runs three jobs:
 
@@ -72,7 +77,7 @@ Known limits:
       access only where they need it (the release job).
 - [x] Turn off *Allow GitHub Actions to create and approve pull requests*.
 - [x] *Actions permissions*: allow GitHub's own actions and `softprops/action-gh-release` only, and require actions
-      to be pinned to a full-length commit SHA. Remove `signpath/github-action-submit-signing-request` from the
+      to be pinned to a full-length commit SHA. `msix.yml` uses only GitHub's own actions, so nothing has to be added. Remove `signpath/github-action-submit-signing-request` from the
       allowed list; no workflow uses it any more.
 - [x] *Fork pull request workflows*: require approval for all external contributors.
 
@@ -81,6 +86,10 @@ Known limits:
 - [x] Actions billing works again. The v1.2.1 tag build on 2026-11-17 never started ("account is locked due to a
       billing issue"), which is why the 1.2.1 exe was uploaded by hand. Keep an eye on *Settings → Billing and
       licensing* so that no payment problem or budget limit blocks a release build.
+- As of 2026-12-15 no restriction is visible: every CI and release run that day started and ran, including the
+  v1.3.1 release. The repository is public, so GitHub-hosted Windows runners cost nothing; `msix.yml` adds one Windows
+  job (a few minutes) per pull request, push and tag. The billing API needs the `user` token scope, so the account's
+  billing settings themselves were not read; check them in the browser if a run does not start.
 
 **Secrets and variables** (*Settings → Secrets and variables → Actions*)
 
@@ -122,16 +131,21 @@ Store check for this. Everything Glowtray writes outside its own `%APPDATA%\Glow
 |---|---|---|
 | `Software\Microsoft\Windows\CurrentVersion\Run\Glowtray` | Only when the user turns on *Settings → Start with Windows* (off by default); removed when it is turned off. At start-up Glowtray rewrites it with the current exe path if the setting is on. | Opt-in, visible in Settings and in Task Manager's startup list: compliant. |
 | Deletes `...\Run\HueKontrol` | Every start-up | Removes the autostart entry of Glowtray's own earlier name. Cleanup of its own value; disclosed in PRIVACY.md. Low risk. |
-| `Control Panel\NotifyIconSettings\<id>\IsPromoted` | Only when the user switches *Settings → Show icon on the taskbar* (Windows 11, packaged exe); otherwise only read | Opt-in, labelled as a Windows taskbar setting, and reversible from the same switch or from Windows Settings: compliant. Up to 1.2.1 Glowtray set it to 1 automatically on first start without asking; that is what the switch replaces. |
+| `Control Panel\NotifyIconSettings\<id>\IsPromoted` | Only when the user switches *Settings → Show icon on the taskbar* (Windows 11, built exe); otherwise only read | Opt-in, labelled as a Windows taskbar setting, and reversible from the same switch or from Windows Settings: compliant. Up to 1.2.1 Glowtray set it to 1 automatically on first start without asking; that is what the switch replaces. |
 
-Uninstalling: Glowtray is portable and has no installer. PRIVACY.md and the README's install section tell users to
+Uninstalling: the portable exe has no installer. PRIVACY.md and the README's install section tell users to
 turn off *Start with Windows* before deleting the exe or running `winget uninstall`, which otherwise leaves a `Run`
 entry pointing at a missing file.
 
+The Microsoft Store version writes none of these: inside an MSIX package, HKCU writes go to a private per-package
+copy, so it uses the package's StartupTask for *Start with Windows* (disabled until the user turns it on, and never
+re-enabled over the user's choice in Windows), and hides the taskbar switch. Its data lives in the package's
+LocalState folder, which Windows removes on uninstall ([docs/msix.md](msix.md)).
+
 ## Microsoft Store
 
-- The Store needs a privacy policy URL: use PRIVACY.md.
-- A single portable exe is not accepted as a Win32 submission. It needs an MSIX package, which the Store signs
-  itself, or an installer with silent install. Either way the autostart entry and the
-  taskbar change above need another look, because MSIX apps use a `StartupTask` instead of the `Run` key.
-- Reserve the name *Glowtray* in Partner Center and complete the age rating.
+- [x] The name *Glowtray* is reserved in Partner Center (Store ID `9PC5QW0LPS6M`, identity `TolgaUur.Glowtray`).
+- [x] MSIX packaging: [docs/msix.md](msix.md). The Store signs the package; no certificate is needed.
+- [x] Privacy policy URL: PRIVACY.md, which covers both versions.
+- [ ] First submission, age rating and listing: [STORE_SUBMISSION.md](../STORE_SUBMISSION.md). Until the app is
+      live, don't link to the Store anywhere.

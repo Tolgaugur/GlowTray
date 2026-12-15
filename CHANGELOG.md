@@ -5,6 +5,22 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- An MSIX package for the Microsoft Store, built from the same source, version and locked dependencies as
+  `Glowtray.exe` by a separate `MSIX` workflow (`tools/msix.py`, [docs/msix.md](docs/msix.md)). Glowtray is not in
+  the Store yet; [STORE_SUBMISSION.md](STORE_SUBMISSION.md) describes the submission.
+- When Glowtray runs from its package, it keeps its data in the package's own folder (copying the portable exe's
+  settings on first start), uses the package's startup task for *Start with Windows*, which you can also control in
+  *Windows Settings → Apps → Startup*, and leaves the taskbar icon setting to Windows Settings. The portable exe works
+  as before.
+- [CODE_SIGNING.md](CODE_SIGNING.md): what is signed in which channel. The exe stays unsigned.
+
+### Changed
+- The exe build turns UPX compression off explicitly. Release builds never used it (GitHub's runners have no UPX),
+  so released files don't change.
+- `THIRD_PARTY_LICENSES.md` lists the two new `winrt` packages the Store version uses, and the current versions of
+  bottle, packaging and winrt.
+
 ### Removed
 - The code signing policy and the release workflow's SignPath signing step, which was never turned on. Releases stay
   unsigned, as before; the privacy policy stays.
