@@ -67,3 +67,16 @@ jobs:
             THIRD_PARTY_LICENSES.md
           body_path: dist/release-notes.md
           generate_release_notes: true
+          # Tags with a hyphen, like v1.2.0-rc1, are test builds
+          prerelease: ${{ contains(github.ref_name, '-') }}
+
+  # A release made with GITHUB_TOKEN doesn't trigger other workflows, so winget is a job here
+  winget:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/winget.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit

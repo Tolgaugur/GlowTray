@@ -1,0 +1,54 @@
+name: Publish to winget
+
+# Opens a pull request at microsoft/winget-pkgs that updates Tolgaugur.Glowtray to a released version.
+# release.yml calls this after each stable release. Run it by hand to send an existing release, e.g. v1.2.1.
+# Needs a WINGET_TOKEN secret: a classic GitHub token with the public_repo scope.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, e.g. v1.2.1
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  winget:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      # Pre-releases (tags with a hyphen, like v1.2.0-rc1) stay off winget, and so does any tag whose commit
+      # isn't on main, so a build from another branch never reaches winget
+      - name: Check the tag
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ($env:TAG -notmatch '^v\d+(\.\d+)*$') {
+            Write-Error "$env:TAG is not a stable version tag like v1.2.1"
+            exit 1
+          }
+          git merge-base --is-ancestor "refs/tags/$env:TAG" origin/main
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "$env:TAG is not on main"
+            exit 1
+          }
+
+      - uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        with:
+          identifier: Tolgaugur.Glowtray
+          release-tag: ${{ inputs.tag }}
+          installers-regex: '^Glowtray\.exe$'
+          release-notes-url: https://github.com/Tolgaugur/GlowTray/releases/tag/${{ inputs.tag }}
+          token: ${{ secrets.WINGET_TOKEN }}
