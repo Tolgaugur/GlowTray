@@ -61,12 +61,14 @@ What `build` does:
 
 1. Runs PyInstaller with `--onedir` into `build\msix\pyinstaller` and checks the exe's version resource.
 2. Assembles `build\msix\layout`: the app folder, `AppxManifest.xml` with the version filled in, `LICENSE.txt`, and a
-   `THIRD_PARTY_LICENSES.md` generated from this build's own PyInstaller output.
+   `THIRD_PARTY_LICENSES.md` generated from this build's own PyInstaller output. It must equal the copy the spec put in
+   `_internal` (which *Settings → Licenses* opens); the build stops if they differ.
 3. Draws the logos (scale 100/125/150/200, and target sizes 16–256 in plated, unplated and light-unplated forms)
    and indexes them into `resources.pri` with MakePri (one file, no per-scale split).
 4. `makeappx pack /h SHA256` with full validation (no `/nv`).
 5. `check`: identity, version, the publisher hash against the package family name, application entry point,
-   StartupTask, exact capability list, required files, logos, no signing material, and that the package is unsigned.
+   StartupTask, exact capability list, required files (including both copies of the licenses), the source-code
+   notices in `THIRD_PARTY_LICENSES.md`, logos, no signing material, and that the package is unsigned.
 
 `python tools/msix.py check <file.msix>` repeats step 5 on any package. `--skip-pyinstaller` reuses the last folder
 build; `--allow-prerelease` packages a pre-release `VERSION` as `x.y.z.0` for local tests only.

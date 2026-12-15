@@ -64,8 +64,9 @@ jobs:
       - name: Check the exe metadata
         run: python tools/version_info.py --check dist/Glowtray.exe
 
+      # The same notices are bundled inside the exe; the check fails if the two copies differ
       - name: Collect third-party licenses
-        run: python tools/third_party_licenses.py
+        run: python tools/third_party_licenses.py --check-exe dist/Glowtray.exe
 
       - name: Upload the exe
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -213,4 +213,7 @@ Glowtray is an independent project. It is not affiliated with, endorsed by, or s
 ## License
 
 [MIT](LICENSE). The exe also bundles the Python runtime and several open-source packages, including pystray under the
-LGPL v3; their licenses are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+LGPL v3; their licenses are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md), which also carries the
+notices for the little code from other projects in Glowtray's own source. The exe and the Store package contain a copy
+(*Settings → Licenses*). [docs/provenance.md](docs/provenance.md) records where that code comes from and how it was
+checked.

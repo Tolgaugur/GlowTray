@@ -4,6 +4,8 @@ import json
 import logging
 import logging.handlers
 import os
+import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -35,6 +37,14 @@ EFFECT_NAMES = {"candle": "Candle", "breathe": "Breathe", "colorloop": "Color lo
 def resource(rel):
     base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
     return os.path.join(base, rel)
+
+
+def licenses_file():
+    """THIRD_PARTY_LICENSES.md: the copy glowtray.spec bundles into the exe, or the repository's when run from source."""
+    path = resource("THIRD_PARTY_LICENSES.md")
+    if os.path.isfile(path):
+        return path
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "THIRD_PARTY_LICENSES.md")
 
 
 def describe_action(a, scenes):
@@ -234,6 +244,14 @@ class Api:
 
     def open_log(self):
         os.startfile(os.path.dirname(LOG_PATH))
+
+    def open_licenses(self):
+        # Notepad shows the Markdown as plain text; it is optional on Windows 11, so fall back to the file association
+        notepad = shutil.which("notepad.exe")
+        if notepad:
+            subprocess.Popen([notepad, licenses_file()])
+        else:
+            os.startfile(licenses_file())
 
     def quit(self):
         self._app.quit()

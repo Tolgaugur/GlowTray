@@ -47,6 +47,11 @@ see [docs/msix.md](docs/msix.md) for what differs and how to build and test the 
   (64-bit Windows, Python 3.11), install it, build the exe (`pyinstaller glowtray.spec`), then run
   `python tools/third_party_licenses.py` in the same environment and commit the updated `THIRD_PARTY_LICENSES.md`.
   The tool lists what actually went into the exe, so it needs the build output. Only add dependencies whose licenses allow bundling them into the MIT-licensed exe.
+- Don't paste code from elsewhere (other projects, articles, Stack Overflow, AI tools trained on them) unless its
+  license allows it in this MIT-licensed project; Stack Overflow answers, for example, are CC BY-SA. When you do use
+  such code, name the source in a comment, add it to `tools/licenses/source-notices.md` with its license notice, and
+  regenerate `THIRD_PARTY_LICENSES.md` as above. Formulas and algorithms from papers or standards are fine; cite
+  them. See [docs/provenance.md](docs/provenance.md).
 
 ## Ideas for first contributions
 

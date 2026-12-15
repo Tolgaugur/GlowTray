@@ -45,6 +45,24 @@ if dropped:
     print(f"Leaving out {len(dropped)} Universal C Runtime DLLs found on PATH: {', '.join(dropped)}")
 a.binaries = [entry for entry in a.binaries if not UCRT.match(os.path.basename(entry[0]))]
 
+# The licenses of everything bundled, plus the notices for third-party code in Glowtray's own source, go into the exe
+# itself: WinGet installs the portable exe alone, and Settings → Licenses opens this copy. The script runs in its own
+# process, which sees the installed packages the way the check after the build does (here setuptools has put its
+# vendored packages on sys.path). tools/third_party_licenses.py --check-exe confirms that this copy matches the
+# THIRD_PARTY_LICENSES.md published next to the exe and in the MSIX package.
+import json  # noqa: E402
+import subprocess  # noqa: E402
+
+import third_party_licenses  # noqa: E402
+
+notices = os.path.join(workpath, third_party_licenses.EMBEDDED_NAME)
+bundled = os.path.join(workpath, "bundled-files.json")
+with open(bundled, "w", encoding="utf-8") as f:
+    json.dump([entry[1] for entry in a.pure + a.scripts + a.binaries + a.datas], f)
+subprocess.run([sys.executable, os.path.join(ROOT, "tools", "third_party_licenses.py"), "--paths", bundled,
+                "--build", workpath, "--out", notices], check=True)
+a.datas.append((third_party_licenses.EMBEDDED_NAME, notices, "DATA"))
+
 pyz = PYZ(a.pure)
 
 # UPX stays off. PyInstaller only uses it when upx.exe is on PATH, which GitHub's runners don't have, so releases

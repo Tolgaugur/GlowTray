@@ -20,15 +20,26 @@ from bleak.exc import BleakCharacteristicNotFoundError
 log = logging.getLogger("glowtray.light")
 
 
+# ---------- GATT protocol ----------
+# Signify publishes no specification for the Bluetooth interface. The UUIDs below are interoperability facts found in
+# public references, whose code is structured differently from this module (docs/provenance.md lists what each one
+# documents):
+# - the light control service and its power, brightness, temperature and color characteristics: Bleak's
+#   examples/philips_hue.py (MIT) and Mic92/hue-ble-ctl (MIT)
+# - 0xFE0F is the 16-bit service UUID the Bluetooth SIG assigned to Signify Netherlands B.V. (formerly Philips
+#   Lighting B.V.) in its member UUID list (assigned_numbers/uuids/member_uuids.yaml)
+# The color characteristic's layout used here (CIE x and y as two little-endian uint16 scaled to 0xFFFF) does not
+# appear in those references; docs/provenance.md records that its source was not established.
+
 def _u(n):
     return f"932c32bd-{n:04x}-47a2-835a-a8d455b859dd"
 
 
 SERVICE = _u(0)
 POWER, BRIGHTNESS, TEMPERATURE, COLOR = _u(2), _u(3), _u(4), _u(5)
-NAME_CHAR = "97fe6561-0003-4f62-86e9-b71ee2da3d22"
 PHILIPS_UUID = "0000fe0f-0000-1000-8000-00805f9b34fb"
 
+# Color temperature range of Hue Bluetooth white ambiance bulbs, in mireds (the same clamp hue-ble-ctl uses)
 MIRED_MIN, MIRED_MAX = 153, 454  # 6500K .. 2200K
 
 
@@ -42,6 +53,11 @@ def hex_to_rgb(h):
 def rgb_to_hex(rgb):
     return "#%02x%02x%02x" % tuple(max(0, min(255, int(round(c)))) for c in rgb)
 
+
+# rgb_to_xy and xy_to_rgb use the same steps and constants (sRGB gamma, Philips' "Wide RGB D65" matrices) as
+# rgbxy by Benjamin Knight, https://github.com/benknight/hue-python-rgb-converter, which follows Philips' published
+# color conversion guidance. rgbxy is under the MIT License; its copyright notice and license are reproduced in
+# THIRD_PARTY_LICENSES.md (from tools/licenses/source-notices.md).
 
 def rgb_to_xy(r, g, b):
     def lin(c):
@@ -74,13 +90,62 @@ def xy_to_rgb(x, y):
     return tuple(out)
 
 
+# ---------- color temperature for display ----------
+# Written for Glowtray from published formulas, not from anyone's code:
+# - the Planckian locus from M. Krystek, "An algorithm to calculate correlated colour temperature", Color Research &
+#   Application 10(1), 1985, pp. 38-40 (a rational Chebyshev approximation in CIE 1960 UCS, within 1e-4 for
+#   1000-15000 K)
+# - sRGB from its primaries and D65 white point (IEC 61966-2-1, ITU-R BT.709); the matrix is derived below rather
+#   than copied, together with the sRGB transfer function
+
+def _xyz(x, y):
+    """CIE XYZ of a chromaticity with Y = 1."""
+    return (x / y, 1.0, (1 - x - y) / y)
+
+
+def _inverse3(m):
+    (a, b, c), (d, e, f), (g, h, i) = m
+    co = ((e * i - f * h, c * h - b * i, b * f - c * e),
+          (f * g - d * i, a * i - c * g, c * d - a * f),
+          (d * h - e * g, b * g - a * h, a * e - b * d))
+    det = a * co[0][0] + b * co[1][0] + c * co[2][0]
+    return tuple(tuple(v / det for v in row) for row in co)
+
+
+def _apply(m, v):
+    return tuple(sum(m[r][c] * v[c] for c in range(3)) for r in range(3))
+
+
+def _srgb_to_xyz_matrix(primaries=((0.64, 0.33), (0.30, 0.60), (0.15, 0.06)), white=(0.3127, 0.3290)):
+    """Linear sRGB -> XYZ: each primary's XYZ, scaled so that R = G = B = 1 gives the white point."""
+    p = tuple(zip(*(_xyz(*xy) for xy in primaries)))  # primaries as columns
+    scale = _apply(_inverse3(p), _xyz(*white))
+    return tuple(tuple(p[r][c] * scale[c] for c in range(3)) for r in range(3))
+
+
+SRGB_TO_XYZ = _srgb_to_xyz_matrix()
+XYZ_TO_SRGB = _inverse3(SRGB_TO_XYZ)
+
+
+def _srgb_encode(c):
+    return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def planckian_xy(kelvin):
+    """CIE 1931 xy of a black body at this temperature (Krystek 1985), clamped to 1000-15000 K."""
+    t = max(1000.0, min(15000.0, float(kelvin)))
+    u = (0.860117757 + 1.54118254e-4 * t + 1.28641212e-7 * t * t) / (1 + 8.42420235e-4 * t + 7.08145163e-7 * t * t)
+    v = (0.317398726 + 4.22806245e-5 * t + 4.20481691e-8 * t * t) / (1 - 2.89741816e-5 * t + 1.61456053e-7 * t * t)
+    d = 2 * u - 8 * v + 4
+    return 3 * u / d, 2 * v / d
+
+
 def kelvin_to_rgb(k):
-    """Approximate color, for display on screen."""
-    t = k / 100
-    r = 255 if t <= 66 else 329.698727446 * ((t - 60) ** -0.1332047592)
-    g = 99.4708025861 * math.log(t) - 161.1195681661 if t <= 66 else 288.1221695283 * ((t - 60) ** -0.0755148492)
-    b = 255 if t >= 66 else (0 if t <= 19 else 138.5177312231 * math.log(t - 10) - 305.0447927307)
-    return tuple(max(0, min(255, round(v))) for v in (r, g, b))
+    """Approximate color, for display on screen: the black body's chromaticity in sRGB at full brightness, with
+    colors outside sRGB clipped."""
+    rgb = [max(0.0, c) for c in _apply(XYZ_TO_SRGB, _xyz(*planckian_xy(k)))]
+    m = max(rgb)
+    return tuple(max(0, min(255, round(255 * _srgb_encode(c / m)))) for c in rgb)
 
 
 ERR_NOT_FOUND = "Bulb not found. A phone may be connected to it, or the bulb is powered off."

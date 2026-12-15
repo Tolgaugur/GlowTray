@@ -34,6 +34,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import msix_assets  # noqa: E402
+import third_party_licenses  # noqa: E402
 import version_info  # noqa: E402
 
 # Product identity from Partner Center (Product management → Product identity). The manifest must match exactly.
@@ -188,8 +189,10 @@ def build(args):
     with open(os.path.join(LAYOUT, "AppxManifest.xml"), "w", encoding="utf-8", newline="\r\n") as f:
         f.write(render_manifest(version))
     shutil.copyfile(os.path.join(ROOT, "LICENSE"), os.path.join(LAYOUT, "LICENSE.txt"))
+    # Written from this build's own PyInstaller output, and checked against the copy the spec put in _internal
     run([sys.executable, os.path.join(ROOT, "tools", "third_party_licenses.py"),
-         "--build", os.path.join(PYI_WORK, "glowtray"), "--out", os.path.join(LAYOUT, "THIRD_PARTY_LICENSES.md")])
+         "--build", os.path.join(PYI_WORK, "glowtray"), "--out", os.path.join(LAYOUT, "THIRD_PARTY_LICENSES.md"),
+         "--check-exe", os.path.join(LAYOUT, "Glowtray.exe")])
 
     # MakePri indexes only the logos: a project root with the whole app in it would turn every DLL into a resource
     shutil.rmtree(PRI_ROOT, ignore_errors=True)
@@ -255,8 +258,13 @@ def check_package(package, version=None, signed=False):
         problems.append(f"capabilities are {sorted(caps)}, expected exactly {sorted(CAPABILITIES)}")
 
     required = {"Glowtray.exe", "_internal/ui/index.html", "resources.pri", "LICENSE.txt", "THIRD_PARTY_LICENSES.md",
-                "AppxBlockMap.xml", "[Content_Types].xml"}
+                "_internal/THIRD_PARTY_LICENSES.md", "AppxBlockMap.xml", "[Content_Types].xml"}
     problems += [f"{n} is missing" for n in sorted(required - names)]
+    if "THIRD_PARTY_LICENSES.md" in names:
+        with zipfile.ZipFile(package) as z:
+            notices = z.read("THIRD_PARTY_LICENSES.md").decode("utf-8")
+        if third_party_licenses.source_notices() not in notices:
+            problems.append("THIRD_PARTY_LICENSES.md lacks the notices from tools/licenses/source-notices.md")
     for logo in msix_assets.LOGOS:
         if not any(n.startswith(f"Assets/{logo}.") for n in names):
             problems.append(f"no Assets/{logo}.* image")

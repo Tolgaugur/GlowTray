@@ -42,6 +42,7 @@ jobs:
       - name: Check the exe metadata
         run: python tools/version_info.py --check dist/Glowtray.exe
 
-      # Fails if the exe contains a file that no installed package accounts for, as the release build would
+      # Fails if the exe contains a file that no installed package accounts for, as the release build would, or if
+      # the notices bundled inside the exe differ from the THIRD_PARTY_LICENSES.md published next to it
       - name: Check third-party licenses
-        run: python tools/third_party_licenses.py
+        run: python tools/third_party_licenses.py --check-exe dist/Glowtray.exe
