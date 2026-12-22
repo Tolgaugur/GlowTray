@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- Glowtray is available in the [Microsoft Store](https://apps.microsoft.com/detail/9PC5QW0LPS6M), as a package signed by
+  Microsoft. The README lists it as an installation option next to winget and the manual download, which keep the
+  unsigned portable exe.
+
 ## [1.4.1] - 2026-12-15
 
 ### Fixed

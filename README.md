@@ -101,6 +101,20 @@ issues yet, a report (working or not) helps a lot.
 
 ## Installation
 
+### From the Microsoft Store
+
+Install [Glowtray from the Microsoft Store](https://apps.microsoft.com/detail/9PC5QW0LPS6M). It is free, the package is signed by
+Microsoft, and the Store installs updates. It needs 64-bit Windows 11, or Windows 10 version 2004 (build 19041) or
+newer. Start Glowtray from the Start menu, and a bulb icon appears in the system tray.
+
+If you already use the portable `Glowtray.exe` (from winget or a manual download), turn off its
+*Settings → Start with Windows* first. On its first start the Store version copies the portable version's settings and
+stats; after that the two keep separate settings, and only one of them runs at a time.
+
+The Store version has no *Show icon on the taskbar* switch; use *Windows Settings → Personalization → Taskbar → Other
+system tray icons* instead. Uninstalling it also deletes its settings and stats. A new version can reach the Store
+later than the GitHub release.
+
 ### With winget
 
 ```powershell
@@ -177,7 +191,8 @@ see [docs/msix.md](docs/msix.md). The exe is not code-signed; see [CODE_SIGNING.
 
 ## Where data is stored
 
-Settings, usage stats and the log file are stored in `%APPDATA%\Glowtray\`. Use *Settings → Log folder* to open it.
+Settings, usage stats and the log file are stored in `%APPDATA%\Glowtray\`, or for the Microsoft Store version in
+`%LOCALAPPDATA%\Packages\TolgaUur.Glowtray_h1bnwm8xgyqb8\LocalState\`. Use *Settings → Log folder* to open it.
 Glowtray has no telemetry and makes no network connections of its own. It talks only to your bulb over Bluetooth.
 See the [privacy policy](PRIVACY.md) for everything it stores and accesses.
 The log can contain your bulb's Bluetooth address and file paths with your user name, so check it before sharing it
