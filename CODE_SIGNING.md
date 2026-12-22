@@ -1,12 +1,12 @@
 # Code signing
 
-*Last updated: 2026-12-15.* What is signed, by whom, and how to check what you downloaded.
+*Last updated: 2026-12-22.* What is signed, by whom, and how to check what you downloaded.
 
 | Channel | File | Signed? |
 |---|---|---|
 | [GitHub Releases](https://github.com/Tolgaugur/GlowTray/releases) | `Glowtray.exe` | **No** |
 | WinGet (`Tolgaugur.Glowtray`) | the same `Glowtray.exe` from GitHub Releases | **No** |
-| Microsoft Store (not yet published) | MSIX package | **Yes, by Microsoft**, after the package passes Store certification |
+| [Microsoft Store](https://apps.microsoft.com/detail/9PC5QW0LPS6M) | MSIX package | **Yes, by Microsoft**, after the package passes Store certification |
 
 ## Portable exe: unsigned
 

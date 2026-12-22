@@ -274,7 +274,8 @@ Partner Center runs its own checks on submission, so a clean WACK run is a good 
 ## Remaining risks
 
 Confirmed by build and unit tests: identity, version derivation, manifest validity (MakeAppx validation), package
-contents, unsigned Store package, test signing. Still to confirm on real hardware or in certification:
+contents, unsigned Store package, test signing. The package has passed Store certification, and Glowtray is live in
+the Store. Still to confirm on real hardware:
 
 - **Bluetooth inside the package** (high impact): scanning, pairing through Windows, GATT reads/writes and
   notifications, reconnection. WinRT device access from a full-trust packaged process is expected to work with the
@@ -283,6 +284,6 @@ contents, unsigned Store package, test signing. Still to confirm on real hardwar
   fails, the app starts normally with the panel shown, which is visible but not harmful.
 - **WebView2 in the package**: expected to work with its data folder in LocalState; to be confirmed, including on a
   clean Windows 10 PC.
-- **Certification review**: `runFullTrust` review, the age rating, and Microsoft's antivirus scan of a PyInstaller
-  app. Hardware-dependent functions cannot be tested by reviewers without a Hue Bluetooth bulb; the certification
-  notes in STORE_SUBMISSION.md explain this.
+- **Certification of later versions**: every submission is certified again, including the `runFullTrust` review and
+  Microsoft's antivirus scan of a PyInstaller app. Hardware-dependent functions cannot be tested by
+  reviewers without a Hue Bluetooth bulb; the certification notes in STORE_SUBMISSION.md explain this.

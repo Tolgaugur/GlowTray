@@ -3,8 +3,8 @@
 How to submit Glowtray to the Microsoft Store by hand in Partner Center, and the text to use. The package itself is
 described in [docs/msix.md](docs/msix.md).
 
-> **Status:** Glowtray is **not yet published** in the Microsoft Store. Do not link to the Store page from the README,
-> the website or release notes until the listing is live.
+> **Status:** Glowtray is **live** in the Microsoft Store. On 2026-12-22 the public listing showed version 1.4.1.
+> For a new version, go to [Later releases](#4-later-releases).
 
 | | |
 |---|---|
@@ -14,7 +14,7 @@ described in [docs/msix.md](docs/msix.md).
 | Publisher display name | Tolga Uğur |
 | Package family name | `TolgaUur.Glowtray_h1bnwm8xgyqb8` |
 | Store ID | `9PC5QW0LPS6M` |
-| Store URL (works once published) | <https://apps.microsoft.com/detail/9PC5QW0LPS6M> |
+| Store URL | <https://apps.microsoft.com/detail/9PC5QW0LPS6M> |
 
 These values are in `packaging/msix/AppxManifest.xml` and `tools/msix.py`, and `tests/test_msix.py` fails if they
 change. Partner Center shows them under *Product management → Product identity*.
@@ -134,11 +134,9 @@ policy; fix it in the repository, release a new version and submit that package.
 ## 3. After certification
 
 1. With the publishing hold, choose *Publish now* when ready.
-2. Once the Store page loads at <https://apps.microsoft.com/detail/9PC5QW0LPS6M> and the app installs from it,
-   in a separate pull request:
-   - add the Store as an installation option in the README and on the website,
-   - remove the *not yet published* notes from this file and PRIVACY.md,
-   - mention it in the changelog.
+2. Once the Store page loads at <https://apps.microsoft.com/detail/9PC5QW0LPS6M>, add the Store as an installation
+   option in the README and on the website, and mention it in the changelog. This is needed only after the first
+   submission; the website's source is not in this repository.
 3. Check the Store-installed app once: it should report the same version in *Settings*, and *Settings → Log folder*
    should open the package's LocalState folder.
 

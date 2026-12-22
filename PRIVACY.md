@@ -1,8 +1,8 @@
 # Privacy policy
 
-*Last updated: 2026-12-15. Applies to Glowtray 1.2.1 and later, as built from this repository: the portable
-`Glowtray.exe` (GitHub Releases and WinGet) and the MSIX package for the Microsoft Store. Where the two differ, this
-policy says so.*
+*Last updated: 2026-12-22. Applies to Glowtray 1.2.1 and later, as built from this repository: the portable
+`Glowtray.exe` (GitHub Releases and WinGet) and the MSIX package in the
+[Microsoft Store](https://apps.microsoft.com/detail/9PC5QW0LPS6M). Where the two differ, this policy says so.*
 
 **Glowtray does not transfer any information to other networked systems unless specifically requested by the user or
 the person installing or operating it.** It has no telemetry, analytics, crash reporting, advertising, user accounts,
@@ -138,5 +138,5 @@ Questions about this policy: open an issue at <https://github.com/Tolgaugur/Glow
 
 This policy describes the official Glowtray releases built from this repository by its
 [release workflow](.github/workflows/release.yml) (published on GitHub Releases and WinGet) and its
-[MSIX workflow](.github/workflows/msix.yml) (submitted to the Microsoft Store). Builds modified or distributed by
+[MSIX workflow](.github/workflows/msix.yml) (published in the Microsoft Store). Builds modified or distributed by
 others may behave differently.

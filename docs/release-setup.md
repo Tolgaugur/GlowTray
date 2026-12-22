@@ -147,5 +147,5 @@ LocalState folder, which Windows removes on uninstall ([docs/msix.md](msix.md)).
 - [x] The name *Glowtray* is reserved in Partner Center (Store ID `9PC5QW0LPS6M`, identity `TolgaUur.Glowtray`).
 - [x] MSIX packaging: [docs/msix.md](msix.md). The Store signs the package; no certificate is needed.
 - [x] Privacy policy URL: PRIVACY.md, which covers both versions.
-- [ ] First submission, age rating and listing: [STORE_SUBMISSION.md](../STORE_SUBMISSION.md). Until the app is
-      live, don't link to the Store anywhere.
+- [x] First submission, age rating and listing: [STORE_SUBMISSION.md](../STORE_SUBMISSION.md). The app is live in the
+      [Microsoft Store](https://apps.microsoft.com/detail/9PC5QW0LPS6M); new versions are still submitted by hand.
